@@ -21,7 +21,23 @@ The theme will programmatically generate and maintain two files at the root dire
 2. **`/llms-full.txt`**: An expanded version that includes the full markdown text of core pages (e.g., About Us, Core Services, Main Documentation) to feed AI context windows instantly[cite: 2].
 
 ### Hook Architecture:
-Instead of static files, the theme will use WordPress rewrite rules to dynamically generate this content based on published pages and global `theme.json` metadata, ensuring the AI crawler always receives up-to-date information.
+`Atlas\Llms_Txt` (`theme/inc/seo/class-llms-txt.php`) answers both paths on `template_redirect`, with no rewrite rules or flush. Both are **off by default**: enable with `add_filter( 'atlas_llms_txt_enabled', '__return_true' );`. Only published, publicly viewable, non-password-protected content is listed.
+
+### Limits and Caching
+Machine-readable endpoints invite heavy crawling, so `/llms-full.txt` is bounded:
+
+| Limit | Default | Filter |
+|---|---|---|
+| Pages in `/llms-full.txt` | 10 (1-50) | `atlas_llms_txt_full_max_pages` |
+| Whole `/llms-full.txt` body | 1 MB (minimum 16 KB) | `atlas_llms_txt_full_max_bytes` |
+| One page's Markdown | 512 KB | `atlas_markdown_max_bytes` (shared with `?format=md`) |
+
+* **Whole pages only.** Pages are added in order until the next one would pass the cap; that page and the rest are left out, and the file ends with `> Some pages were left out to keep this file under 1024 KB. See /llms.txt for the list of pages.` Only a first page that alone is bigger than the cap is cut, at a UTF-8 character boundary, so the file is never empty.
+* **Why 1 MB:** before the cap, 50 long pages (the filter maximum) produced a 21.7 MB body and needed +43.8 MB of memory to build, all stored in one transient row. With the cap the same site gives 0.9 MB and +5.8 MB (measured on the Studio site). 1 MB is about 250,000 tokens, more than an AI context window takes in one request.
+* **Caching:** the catalogs are cached in transients for 12 hours and cleared on `save_post`, `deleted_post` and `switch_theme`. Each page's Markdown comes from the per-post `?format=md` cache (`Atlas\Markdown_Endpoint::markdown_for_post()`, keyed by post, modified time and locale), so after one page changes the rebuild converts only that page, and conversion stops at the cap.
+* **HTTP:** responses carry `Cache-Control: public, max-age=3600`, a strong `ETag` and `Content-Length`. A matching `If-None-Match` (exact, `W/` weak, a list, or `*`) gets `304` with no body, and `HEAD` gets headers only, so a CDN or crawler revalidates without downloading the file again.
+* **No pagination.** The llms.txt proposal defines one `/llms-full.txt` file, and crawlers do not follow page links in it; the cap plus the pointer to `/llms.txt` is the supported shape.
+* **Guards:** `tests/test-llms-txt.php` (cap with 30 x 60 KB Devanagari pages, whole pages only, the note, UTF-8-safe cut of an oversized first page, 16 KB floor, cache reuse, ETag/`If-None-Match` rules) and `tests/integration/test-front-end-output.php` (real pages in real WordPress).
 
 ## 3. AI Crawler Access Policy (the actual lever)
 Unlike `llms.txt`, `robots.txt` directives for AI user agents are read and generally respected by the major providers, so this is where real control lives.

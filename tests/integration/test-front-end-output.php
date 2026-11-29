@@ -8,6 +8,32 @@
 
 class Test_Front_End_Output extends WP_UnitTestCase {
 
+	public function test_llms_full_txt_keeps_whole_pages_under_the_byte_cap(): void {
+		$text = str_repeat( 'Atlas keeps llms-full.txt small. ', 300 ); // ~10 KB per page.
+		foreach ( array( 'Alpha', 'Bravo', 'Charlie' ) as $order => $title ) {
+			self::factory()->post->create(
+				array(
+					'post_type'    => 'page',
+					'post_title'   => $title,
+					'menu_order'   => $order,
+					'post_content' => '<!-- wp:paragraph --><p>' . $text . '</p><!-- /wp:paragraph -->',
+				)
+			);
+		}
+		$cap = static fn() => 25000;
+		add_filter( Atlas\Llms_Txt::FILTER_FULL_MAX_BYTES, $cap );
+		$full = Atlas\Llms_Txt::build_full_catalog();
+		remove_filter( Atlas\Llms_Txt::FILTER_FULL_MAX_BYTES, $cap );
+		$this->assertLessThanOrEqual( 25000, strlen( $full ) );
+		$this->assertStringContainsString( '# Alpha', $full );
+		$this->assertStringContainsString( '# Bravo', $full );
+		$this->assertStringNotContainsString( '# Charlie', $full, 'A page that does not fit whole must be left out.' );
+		$this->assertStringEndsWith( "See /llms.txt for the list of pages.\n", $full );
+		// Without the low cap all three fit and no note is added.
+		$all = Atlas\Llms_Txt::build_full_catalog();
+		$this->assertStringContainsString( '# Charlie', $all );
+		$this->assertStringNotContainsString( 'Some pages were left out', $all );
+	}
 	public function test_security_headers_are_added_by_wp_headers(): void {
 		$headers = apply_filters( 'wp_headers', array() );
 

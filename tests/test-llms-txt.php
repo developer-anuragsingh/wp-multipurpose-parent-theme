@@ -163,6 +163,114 @@ class Test_Llms_Txt {
 			'passed' => $has_meta_url,
 		);
 
+		// --- Size cap for /llms-full.txt (atlas_llms_txt_full_max_bytes). ---
+		global $atlas_test_filters, $atlas_test_transients;
+		unset( $atlas_test_filters['atlas_llms_txt_full_max_pages'] );
+		add_filter( 'atlas_llms_txt_full_max_pages', static fn() => 50 );
+		$saved_posts      = $atlas_test_posts;
+		$atlas_test_posts = array();
+		// 30 pages of about 60 KB each (Devanagari, so a byte cut could split a character).
+		$paragraph = '<!-- wp:paragraph --><p>' . str_repeat( 'नमस्ते दुनिया, यह एक लंबा पृष्ठ है। ', 1200 ) . '</p><!-- /wp:paragraph -->';
+		for ( $i = 1; $i <= 30; $i++ ) {
+			$atlas_test_posts[ 100 + $i ] = array(
+				'ID'                => 100 + $i,
+				'post_title'        => 'Long Page ' . $i,
+				'post_name'         => 'long-page-' . $i,
+				'post_status'       => 'publish',
+				'post_type'         => 'page',
+				'post_excerpt'      => '',
+				'post_content'      => $paragraph,
+				'post_password'     => '',
+				'post_date'         => '2026-11-17 10:00:00',
+				'post_modified_gmt' => '2026-11-17 10:00:00',
+				'post_author'       => 1,
+				'menu_order'        => $i,
+			);
+		}
+		$atlas_test_transients = array();
+		$default_cap           = Atlas\Llms_Txt::MAX_FULL_BYTES_DEFAULT;
+		$big                   = Atlas\Llms_Txt::build_full_catalog();
+		$sections              = substr_count( $big, "\n---\n\nDate: " );
+		$results[] = array(
+			'name'   => sprintf( 'Llms_Txt /llms-full.txt stays under the 1 MB default cap with 30 x 60 KB pages (%d bytes, %d pages)', strlen( $big ), $sections ),
+			'passed' => 1048576 === $default_cap && strlen( $big ) <= $default_cap && $sections > 1 && $sections < 30,
+		);
+		$results[] = array(
+			'name'   => 'Llms_Txt a capped /llms-full.txt ends with a note pointing to /llms.txt',
+			'passed' => str_ends_with( $big, "> Some pages were left out to keep this file under 1024 KB. See /llms.txt for the list of pages.\n" ),
+		);
+		// Whole pages only: every included page ends with its full text.
+		$last_page = substr( $big, strrpos( $big, "\n---\n\nDate: " ) );
+		$last_page = substr( $last_page, 0, strrpos( $last_page, "\n\n---\n\n> Some pages" ) );
+		$results[] = array(
+			'name'   => 'Llms_Txt the cap never cuts a page in half (the last included page is complete)',
+			'passed' => str_ends_with( rtrim( $last_page ), 'यह एक लंबा पृष्ठ है।' ) && mb_check_encoding( $big, 'UTF-8' ),
+		);
+		// The per-post ?format=md cache is reused (and filled) for every included page.
+		$md_cached = 0;
+		foreach ( array_keys( $atlas_test_transients ) as $key ) {
+			$md_cached += str_starts_with( (string) $key, Atlas\Markdown_Endpoint::CACHE_PREFIX ) ? 1 : 0;
+		}
+		$results[] = array(
+			'name'   => sprintf( 'Llms_Txt /llms-full.txt reuses the per-post Markdown cache and stops converting at the cap (%d of 30 converted)', $md_cached ),
+			// The included pages plus the one that did not fit; the other 20 are never converted.
+			'passed' => $md_cached === $sections + 1,
+		);
+		// A first page larger than the whole cap is cut at a character boundary, never dropped.
+		add_filter( 'atlas_llms_txt_full_max_bytes', static fn() => 20000 );
+		$tiny = Atlas\Llms_Txt::build_full_catalog();
+		$results[] = array(
+			'name'   => sprintf( 'Llms_Txt a first page bigger than the cap is cut to fit at a UTF-8 boundary (%d bytes <= 20000)', strlen( $tiny ) ),
+			'passed' => strlen( $tiny ) <= 20000 && strlen( $tiny ) > 15000 && mb_check_encoding( $tiny, 'UTF-8' )
+				&& str_contains( $tiny, '# Long Page 1' ) && ! str_contains( $tiny, 'Long Page 2' ) && str_contains( $tiny, 'Some pages were left out' ),
+		);
+		// The filter cannot set an unusably small cap.
+		unset( $atlas_test_filters['atlas_llms_txt_full_max_bytes'] );
+		add_filter( 'atlas_llms_txt_full_max_bytes', static fn() => 10 );
+		$floor = Atlas\Llms_Txt::build_full_catalog();
+		$results[] = array(
+			'name'   => 'Llms_Txt atlas_llms_txt_full_max_bytes is floored at 16 KB',
+			'passed' => strlen( $floor ) > 10000 && strlen( $floor ) <= Atlas\Llms_Txt::MIN_FULL_BYTES,
+		);
+		unset( $atlas_test_filters['atlas_llms_txt_full_max_bytes'] );
+		// Small sites are unchanged: no note when everything fits.
+		$atlas_test_posts = $saved_posts;
+		$atlas_test_transients = array();
+		$small = Atlas\Llms_Txt::build_full_catalog();
+		$results[] = array(
+			'name'   => 'Llms_Txt a catalog under the cap has no truncation note',
+			'passed' => '' !== $small && ! str_contains( $small, 'Some pages were left out' ),
+		);
+		// --- HTTP caching: ETag, Cache-Control, If-None-Match -> 304. ---
+		$etag    = Atlas\Llms_Txt::etag( 'body' );
+		$headers = Atlas\Llms_Txt::response_headers( 'body' );
+		$results[] = array(
+			'name'   => 'Llms_Txt responses carry a strong ETag, Cache-Control public max-age=3600 and Content-Length',
+			'passed' => 1 === preg_match( '/^"[0-9a-f]{16}"$/', $etag ) && $etag === $headers['ETag']
+				&& 'public, max-age=3600' === $headers['Cache-Control'] && '4' === $headers['Content-Length']
+				&& 'noindex' === $headers['X-Robots-Tag'] && $etag !== Atlas\Llms_Txt::etag( 'body2' ),
+		);
+		$checks = array();
+		foreach ( array(
+			''                    => false,
+			$etag                 => true,
+			'W/' . $etag          => true,
+			'"aaa", ' . $etag     => true,
+			'*'                   => true,
+			'"0000000000000000"'  => false,
+		) as $sent => $expect ) {
+			if ( '' === (string) $sent ) {
+				unset( $_SERVER['HTTP_IF_NONE_MATCH'] );
+			} else {
+				$_SERVER['HTTP_IF_NONE_MATCH'] = (string) $sent;
+			}
+			$checks[] = Atlas\Llms_Txt::is_not_modified( $etag ) === $expect;
+		}
+		unset( $_SERVER['HTTP_IF_NONE_MATCH'] );
+		$results[] = array(
+			'name'   => 'Llms_Txt If-None-Match: exact, weak, list and * match (304); a different or missing tag does not',
+			'passed' => ! in_array( false, $checks, true ),
+		);
 		return $results;
 	}
 }

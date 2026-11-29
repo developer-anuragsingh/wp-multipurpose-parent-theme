@@ -19,7 +19,11 @@
  * Both catalogs expose ONLY already-public, published, non-password-protected
  * pages using core query APIs. Both catalogs use 12-hour transient caching
  * (TRANSIENT_KEY and TRANSIENT_KEY_FULL) with automatic invalidation on
- * save_post, deleted_post, and switch_theme.
+ * save_post, deleted_post, and switch_theme. /llms-full.txt is capped at
+ * atlas_llms_txt_full_max_bytes (1 MB) as a whole and reuses the per-post,
+ * size-capped Markdown cache of Atlas\Markdown_Endpoint. Responses carry an
+ * ETag and Cache-Control, answer If-None-Match with 304, and send no body to
+ * HEAD requests.
  *
  * Mirrors Atlas\Robots / Atlas\Markdown_Endpoint precisely — a static registrar
  * wired from functions.php after Atlas\Markdown_Endpoint::init(). Resolved via
@@ -141,6 +145,37 @@ class Llms_Txt {
 	 * @var int
 	 */
 	const MAX_FULL_PAGES = 10;
+	/**
+	 * Filter: maximum size of the whole /llms-full.txt body in bytes.
+	 *
+	 * @var string
+	 */
+	const FILTER_FULL_MAX_BYTES = 'atlas_llms_txt_full_max_bytes';
+	/**
+	 * Default maximum /llms-full.txt size in bytes (1 MB).
+	 *
+	 * Without a total cap, 50 long pages (the filter maximum) produced a 21.7 MB
+	 * body and 123 MB peak memory, all stored in one transient row. 1 MB is
+	 * about 250,000 tokens, more than an AI context window takes in one go.
+	 *
+	 * @var int
+	 */
+	const MAX_FULL_BYTES_DEFAULT = 1048576;
+	/**
+	 * Smallest total size the filter may set (16 KB).
+	 *
+	 * @var int
+	 */
+	const MIN_FULL_BYTES = 16384;
+	/**
+	 * Browser/CDN cache lifetime for both catalogs, in seconds (1 hour).
+	 *
+	 * Crawl volume should hit a page cache or CDN, not PHP. Revalidation is
+	 * cheap: an unchanged catalog answers If-None-Match with 304 and no body.
+	 *
+	 * @var int
+	 */
+	const HTTP_MAX_AGE = 3600;
 
 	/**
 	 * Maximum length (in characters) of a single entry description.
@@ -278,12 +313,73 @@ class Llms_Txt {
 	 * @return void
 	 */
 	private static function emit_response( string $body ): void {
+		foreach ( self::response_headers( $body ) as $name => $value ) {
+			header( $name . ': ' . $value );
+		}
+		if ( self::is_not_modified( self::etag( $body ) ) ) {
+			status_header( 304 );
+			exit;
+		}
 		status_header( 200 );
-		header( 'Content-Type: text/plain; charset=utf-8' );
-		header( 'X-Robots-Tag: noindex' );
-
-		echo $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Machine text/plain body; URLs sanitised with esc_url_raw and content converted to plain text.
+		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : 'GET';
+		if ( 'HEAD' !== $method ) {
+			echo $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Machine text/plain body; URLs sanitised with esc_url_raw and content converted to plain text.
+		}
 		exit;
+	}
+
+	/**
+	 * Strong ETag for a catalog body.
+	 *
+	 * @param string $body Response body.
+	 * @return string Quoted ETag value.
+	 */
+	public static function etag( string $body ): string {
+		return '"' . substr( md5( $body ), 0, 16 ) . '"';
+	}
+
+	/**
+	 * Response headers for a catalog body (sent with 200 and with 304).
+	 *
+	 * @param string $body Response body.
+	 * @return array<string,string> Header name => value.
+	 */
+	public static function response_headers( string $body ): array {
+		return array(
+			'Content-Type'   => 'text/plain; charset=utf-8',
+			'X-Robots-Tag'   => 'noindex',
+			'Cache-Control'  => 'public, max-age=' . self::HTTP_MAX_AGE,
+			'ETag'           => self::etag( $body ),
+			'Content-Length' => (string) strlen( $body ),
+		);
+	}
+
+	/**
+	 * Whether the client already holds this exact catalog (If-None-Match).
+	 *
+	 * Accepts a list of tags, weak tags (W/"...") and "*", as RFC 9110 allows.
+	 *
+	 * @param string $etag Current ETag (quoted).
+	 * @return bool True when a 304 should be sent.
+	 */
+	public static function is_not_modified( string $etag ): bool {
+		if ( ! isset( $_SERVER['HTTP_IF_NONE_MATCH'] ) || ! is_string( $_SERVER['HTTP_IF_NONE_MATCH'] ) ) {
+			return false;
+		}
+		$header = sanitize_text_field( wp_unslash( $_SERVER['HTTP_IF_NONE_MATCH'] ) );
+		if ( '*' === trim( $header ) ) {
+			return true;
+		}
+		foreach ( explode( ',', $header ) as $candidate ) {
+			$candidate = trim( $candidate );
+			if ( str_starts_with( $candidate, 'W/' ) ) {
+				$candidate = substr( $candidate, 2 );
+			}
+			if ( $candidate === $etag ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -431,30 +527,42 @@ class Llms_Txt {
 			return '';
 		}
 
-		$pages = array_slice( $pages, 0, $max_pages );
+		$pages = array_values( array_slice( $pages, 0, $max_pages ) );
 
-		$page_sections = array();
-
-		foreach ( $pages as $page ) {
-			$section = self::format_full_page( $page );
-
-			if ( '' !== $section ) {
-				$page_sections[] = $section;
+		$max_bytes = max( self::MIN_FULL_BYTES, (int) apply_filters( self::FILTER_FULL_MAX_BYTES, self::MAX_FULL_BYTES_DEFAULT ) );
+		$header    = implode( "\n", $lines );
+		$separator = "\n\n---\n\n";
+		$note      = "\n\n---\n\n> Some pages were left out to keep this file under " . (int) ceil( $max_bytes / 1024 ) . ' KB. See /llms.txt for the list of pages.';
+		// Room for page sections: the cap minus the header, the closing newline
+		// and the truncation note (reserved even when it is not needed).
+		$budget    = $max_bytes - strlen( $header ) - 1 - strlen( $note );
+		$body      = '';
+		$added     = 0;
+		$truncated = false;
+		$count     = count( $pages );
+		for ( $i = 0; $i < $count; $i++ ) {
+			$section = self::format_full_page( $pages[ $i ] );
+			if ( '' === $section ) {
+				continue;
 			}
+			$chunk = $separator . $section;
+			if ( strlen( $body ) + strlen( $chunk ) > $budget ) {
+				// Never cut a page in half, except a first page that alone is
+				// larger than the budget (otherwise the file would be empty).
+				if ( 0 === $added ) {
+					$body .= rtrim( mb_strcut( $chunk, 0, $budget, 'UTF-8' ) );
+					++$added;
+				}
+				$truncated = true;
+				break;
+			}
+			$body .= $chunk;
+			++$added;
 		}
-
-		if ( empty( $page_sections ) ) {
+		if ( 0 === $added ) {
 			return '';
 		}
-
-		foreach ( $page_sections as $section ) {
-			$lines[] = '';
-			$lines[] = '---';
-			$lines[] = '';
-			$lines[] = $section;
-		}
-
-		return implode( "\n", $lines ) . "\n";
+		return $header . $body . ( $truncated ? $note : '' ) . "\n";
 	}
 
 	/**
@@ -545,7 +653,10 @@ class Llms_Txt {
 			$meta_lines[] = 'URL: ' . $permalink;
 		}
 
-		$markdown = Markdown_Endpoint::blocks_to_markdown( (string) $post->post_content, $title );
+		// Reuse the ?format=md cache: per post, modified time and locale, capped at
+		// atlas_markdown_max_bytes. After one page changes, a rebuild re-renders
+		// only that page instead of every page in the catalog.
+		$markdown = Markdown_Endpoint::markdown_for_post( $post_id );
 
 		if ( ! empty( $meta_lines ) ) {
 			$markdown = implode( "\n", $meta_lines ) . "\n\n" . $markdown;
