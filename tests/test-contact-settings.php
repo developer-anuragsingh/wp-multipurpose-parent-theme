@@ -99,6 +99,63 @@ class Test_Contact_Settings {
 			'passed' => false === \Atlas\Contact_Settings::verify_turnstile_challenge( true, $req ),
 		);
 
+		// 8a. No made-up location: an unconfigured map or contact card is hidden.
+		$atlas_test_options = array();
+		$info               = \Atlas\Contact_Settings::get_contact_info();
+		$results[] = array(
+			'name'   => 'Contact Map: with no URL or coordinates set, there is no map (no fallback to a sample location)',
+			'passed' => '' === \Atlas\Contact_Settings::get_map_embed_url(),
+		);
+		$results[] = array(
+			'name'   => 'Contact Info: no sample address, phone number or hours are shown when unset',
+			'passed' => '' === $info['address'] && '' === $info['phone'] && '' === $info['hours'],
+		);
+		// 8a. Only HTTPS Google Maps URLs may become the iframe src.
+		$allowed = array(
+			'https://www.google.com/maps/embed?pb=!1m18!1m12',
+			'https://maps.google.com/maps?q=Office&output=embed',
+			'https://google.com/maps?q=Office&output=embed',
+		);
+		$rejected = array(
+			'http://maps.google.com/maps?q=Office&output=embed',
+			'https://evil.example/maps?q=1',
+			'https://maps.google.com.evil.example/maps',
+			'https://www.google.com/search?q=1',
+			'https://user:pass@www.google.com/maps/embed?pb=1',
+			'https://www.google.com:8443/maps/embed?pb=1',
+			'javascript:alert(1)//https://www.google.com/maps',
+			'//www.google.com/maps/embed?pb=1',
+		);
+		$ok = true;
+		foreach ( $allowed as $url ) {
+			$ok = $ok && \Atlas\Contact_Settings::is_allowed_map_url( $url ) && '' !== \Atlas\Contact_Settings::sanitize_map_url( $url );
+		}
+		foreach ( $rejected as $url ) {
+			$ok = $ok && ! \Atlas\Contact_Settings::is_allowed_map_url( $url ) && '' === \Atlas\Contact_Settings::sanitize_map_url( $url );
+		}
+		$results[] = array(
+			'name'   => 'Contact Map: only HTTPS Google Maps URLs are accepted (other hosts, look-alike hosts, http, credentials, ports and javascript: are rejected)',
+			'passed' => $ok,
+		);
+		$atlas_test_options[ \Atlas\Contact_Settings::OPT_MAP_TYPE ] = 'url';
+		$atlas_test_options[ \Atlas\Contact_Settings::OPT_MAP_URL ]  = 'https://evil.example/maps?q=1';
+		$results[] = array(
+			'name'   => 'Contact Map: a non-Google URL already stored in the option is not embedded',
+			'passed' => '' === \Atlas\Contact_Settings::get_map_embed_url(),
+		);
+		add_filter( \Atlas\Contact_Settings::FILTER_MAP_HOSTS, static fn( $hosts ) => array_merge( $hosts, array( 'www.openstreetmap.org' ) ) );
+		$results[] = array(
+			'name'   => 'Contact Map: atlas_contact_map_hosts can allow another map host',
+			'passed' => \Atlas\Contact_Settings::is_allowed_map_url( 'https://www.openstreetmap.org/export/embed.html?bbox=1' ),
+		);
+		unset( $atlas_test_filters[ \Atlas\Contact_Settings::FILTER_MAP_HOSTS ] );
+		$mgr_map = new WP_Customize_Manager();
+		\Atlas\Contact_Settings::register_customizer( $mgr_map );
+		$map_setting = $mgr_map->settings[ \Atlas\Contact_Settings::OPT_MAP_URL ] ?? null;
+		$results[] = array(
+			'name'   => 'Contact Map: the Customizer saves the map URL through sanitize_map_url (a rejected URL is stored as empty)',
+			'passed' => is_array( $map_setting ) && array( \Atlas\Contact_Settings::class, 'sanitize_map_url' ) === ( $map_setting['sanitize_callback'] ?? null ),
+		);
 		// 8b. Click-to-load map: nothing is requested from Google before a click.
 		$embed   = 'https://maps.google.com/maps?q=28.6139%2C77.2090&z=15&output=embed';
 		$map     = \Atlas\Contact_Settings::render_map( $embed );

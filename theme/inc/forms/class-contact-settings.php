@@ -197,19 +197,71 @@ class Contact_Settings {
 		wp_enqueue_script_module( self::MAP_MODULE_HANDLE );
 	}
 	/**
-	 * Resolve Google Maps embed source URL.
+	 * Filter: hosts a map embed URL may point to.
 	 *
-	 * Supports explicit embed URLs or latitude/longitude coordinates.
+	 * Default: Google Maps only, matching the CSP frame-src. A site that adds a
+	 * host here must also allow it in atlas_csp_directives (frame-src).
 	 *
-	 * @return string Clean embed URL, or empty if disabled/unconfigured.
+	 * @var string
+	 */
+	const FILTER_MAP_HOSTS = 'atlas_contact_map_hosts';
+
+	/**
+	 * Whether a URL is an HTTPS Google Maps URL (or a host added by the filter).
+	 *
+	 * The embed URL ends up as an iframe src, so anything else (another site,
+	 * javascript:, http:) is rejected both when it is saved and when it is used.
+	 *
+	 * @param string $url Candidate URL.
+	 * @return bool True when the URL may be embedded.
+	 */
+	public static function is_allowed_map_url( string $url ): bool {
+		$parts = wp_parse_url( trim( $url ) );
+		if ( ! is_array( $parts ) || 'https' !== strtolower( (string) ( $parts['scheme'] ?? '' ) ) ) {
+			return false;
+		}
+		if ( isset( $parts['user'] ) || isset( $parts['pass'] ) || isset( $parts['port'] ) ) {
+			return false;
+		}
+		/**
+		 * Filters the hosts a contact-page map may be embedded from.
+		 *
+		 * @param string[] $hosts Lower-case host names.
+		 */
+		$hosts = (array) apply_filters( self::FILTER_MAP_HOSTS, array( 'www.google.com', 'google.com', 'maps.google.com' ) );
+		$host  = strtolower( (string) ( $parts['host'] ?? '' ) );
+		if ( '' === $host || ! in_array( $host, array_map( 'strtolower', array_map( 'strval', $hosts ) ), true ) ) {
+			return false;
+		}
+		$is_google = in_array( $host, array( 'www.google.com', 'google.com', 'maps.google.com' ), true );
+		return ! $is_google || str_starts_with( (string) ( $parts['path'] ?? '' ), '/maps' );
+	}
+
+	/**
+	 * Customizer sanitizer for the map embed URL: '' unless allowed.
+	 *
+	 * @param mixed $value Submitted value.
+	 * @return string The cleaned URL, or '' (the map is then hidden).
+	 */
+	public static function sanitize_map_url( $value ): string {
+		$url = is_string( $value ) ? trim( $value ) : '';
+		return '' !== $url && self::is_allowed_map_url( $url ) ? esc_url_raw( $url ) : '';
+	}
+
+	/**
+	 * Resolve the Google Maps embed source URL.
+	 *
+	 * Supports an explicit embed URL or latitude/longitude coordinates. There
+	 * is no fallback location: a map of a place the site owner never chose
+	 * would show visitors a wrong office, so an unconfigured map is hidden.
+	 *
+	 * @return string Clean embed URL, or '' if disabled, unconfigured or not allowed.
 	 */
 	public static function get_map_embed_url(): string {
 		if ( ! self::is_enabled( self::OPT_SHOW_MAP, true ) ) {
 			return '';
 		}
-
 		$type = (string) get_option( self::OPT_MAP_TYPE, 'url' );
-
 		if ( 'coords' === $type ) {
 			$coords = trim( (string) get_option( self::OPT_MAP_COORDS, '' ) );
 			if ( '' !== $coords && preg_match( '/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/', $coords ) ) {
@@ -217,16 +269,11 @@ class Contact_Settings {
 				return esc_url_raw( 'https://maps.google.com/maps?q=' . rawurlencode( $clean ) . '&z=15&output=embed' );
 			}
 		}
-
 		$url = trim( (string) get_option( self::OPT_MAP_URL, '' ) );
-		if ( '' !== $url ) {
+		if ( '' !== $url && self::is_allowed_map_url( $url ) ) {
 			return esc_url_raw( $url );
 		}
-
-		/**
-		 * Default fallback coordinates: Connaught Place, New Delhi (bilingual theme base).
-		 */
-		return esc_url_raw( 'https://maps.google.com/maps?q=28.6315,77.2167&z=15&output=embed' );
+		return '';
 	}
 
 	/**
@@ -479,9 +526,11 @@ class Contact_Settings {
 		}
 
 		return array(
-			'address' => trim( (string) get_option( self::OPT_ADDRESS, __( 'Connaught Place, New Delhi, India', 'atlas-theme' ) ) ),
-			'phone'   => trim( (string) get_option( self::OPT_PHONE, '+91 11 2345 6789' ) ),
-			'hours'   => trim( (string) get_option( self::OPT_HOURS, __( 'Monday - Friday: 9:00 AM - 6:00 PM IST', 'atlas-theme' ) ) ),
+			// No sample values: a made-up address, phone number or opening hours
+			// would be shown to visitors as the site's own. Unset = card hidden.
+			'address' => trim( (string) get_option( self::OPT_ADDRESS, '' ) ),
+			'phone'   => trim( (string) get_option( self::OPT_PHONE, '' ) ),
+			'hours'   => trim( (string) get_option( self::OPT_HOURS, '' ) ),
 		);
 	}
 
@@ -524,7 +573,7 @@ class Contact_Settings {
 			self::OPT_MAP_COORDS       => array(
 				'label'   => __( 'Map Coordinates (lat,lng)', 'atlas-theme' ),
 				'type'    => 'text',
-				'default' => '28.6315,77.2167',
+				'default' => '',
 			),
 			self::OPT_SHOW_FORM        => array(
 				'label'   => __( 'Show Interactive Contact Form', 'atlas-theme' ),
@@ -624,6 +673,8 @@ class Contact_Settings {
 				$sanitize = static fn( $val ) => $val ? '1' : '0';
 			} elseif ( 'email' === $meta['type'] ) {
 				$sanitize = 'sanitize_email';
+			} elseif ( self::OPT_MAP_URL === $key ) {
+				$sanitize = array( self::class, 'sanitize_map_url' );
 			} elseif ( 'url' === $meta['type'] ) {
 				$sanitize = 'esc_url_raw';
 			}
