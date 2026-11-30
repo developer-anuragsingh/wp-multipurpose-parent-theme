@@ -293,6 +293,24 @@ if ( ! function_exists( 'get_bloginfo' ) ) {
 	}
 }
 
+global $atlas_test_remote_response;
+$atlas_test_remote_response = null;
+if ( ! function_exists( 'wp_remote_post' ) ) {
+	function wp_remote_post( $url, $args = array() ) {
+		global $atlas_test_remote_response;
+		return $atlas_test_remote_response ?? new WP_Error( 'http_request_failed', 'cURL error 28: Connection timed out after 5000 ms' );
+	}
+}
+if ( ! function_exists( 'wp_remote_retrieve_response_code' ) ) {
+	function wp_remote_retrieve_response_code( $response ) {
+		return is_array( $response ) ? (int) ( $response['response']['code'] ?? 0 ) : '';
+	}
+}
+if ( ! function_exists( 'wp_remote_retrieve_body' ) ) {
+	function wp_remote_retrieve_body( $response ) {
+		return is_array( $response ) ? (string) ( $response['body'] ?? '' ) : '';
+	}
+}
 if ( ! function_exists( 'wp_unique_id' ) ) {
 	function wp_unique_id( $prefix = '' ) {
 		static $id = 0;
@@ -352,7 +370,10 @@ if ( ! function_exists( 'register_post_type' ) ) {
 
 if ( ! function_exists( 'wp_insert_post' ) ) {
 	function wp_insert_post( $postarr, $wp_error = false ) {
-		global $atlas_test_store, $atlas_test_store_next;
+		global $atlas_test_store, $atlas_test_store_next, $atlas_test_insert_fail;
+		if ( ! empty( $atlas_test_insert_fail ) ) {
+			return $wp_error ? new WP_Error( 'db_insert_error', 'Could not insert post into the database.' ) : 0;
+		}
 		$id                         = $atlas_test_store_next++;
 		$postarr['ID']              = $id;
 		$postarr['post_date_gmt']   = $postarr['post_date_gmt'] ?? gmdate( 'Y-m-d H:i:s' );
@@ -731,8 +752,14 @@ $atlas_test_removed_actions = array();
 
 if ( ! function_exists( 'remove_action' ) ) {
 	function remove_action( $hook, $callback, $priority = 10 ) {
-		global $atlas_test_removed_actions;
-		$atlas_test_removed_actions[] = $hook . '|' . $callback . '|' . $priority;
+		global $atlas_test_removed_actions, $atlas_test_actions;
+		$atlas_test_removed_actions[] = $hook . '|' . ( is_string( $callback ) ? $callback : 'callable' ) . '|' . $priority;
+		// Like core, actually detach the callback (closures are matched by identity).
+		foreach ( $atlas_test_actions[ $hook ] ?? array() as $i => $item ) {
+			if ( $item['callback'] === $callback ) {
+				unset( $atlas_test_actions[ $hook ][ $i ] );
+			}
+		}
 		return true;
 	}
 }
@@ -849,6 +876,10 @@ if ( ! function_exists( 'wp_mail' ) ) {
 	function wp_mail( $to, $subject, $message, $headers = '' ) {
 		global $atlas_test_mail, $atlas_test_mail_result;
 		$atlas_test_mail[] = compact( 'to', 'subject', 'message', 'headers' );
+		if ( ! $atlas_test_mail_result ) {
+			// Like core: PHPMailer's reason, which can name the recipient.
+			do_action( 'wp_mail_failed', new WP_Error( 'wp_mail_failed', 'SMTP Error: The following recipients failed: ' . ( is_array( $to ) ? implode( ',', $to ) : $to ) . ' from 203.0.113.7' ) );
+		}
 		return $atlas_test_mail_result;
 	}
 }
@@ -906,6 +937,12 @@ if ( ! class_exists( 'WP_Error' ) ) {
 		}
 		public function get_error_data() {
 			return $this->data;
+		}
+		public function get_error_code() {
+			return $this->code;
+		}
+		public function get_error_message() {
+			return $this->message;
 		}
 	}
 }

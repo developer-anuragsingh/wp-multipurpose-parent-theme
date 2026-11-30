@@ -38,6 +38,7 @@ Treat anything in the top two tiers as protected: it must be authorized to acces
 * **No PII in logs:** never write names, emails, addresses, tokens, or full request payloads to error logs or custom logs.
 * **No debug output in production:** `WP_DEBUG` and `WP_DEBUG_DISPLAY` are off in production. Never echo stack traces, SQL, or `var_dump()`/`print_r()` to the response.
 * **Fail closed:** on error, show a generic user-facing message; log only non-sensitive diagnostic context server-side.
+* **Enforced in code:** theme events go through `Atlas\Logger`, which redacts personal keys and masks e-mail/IP addresses before the `atlas_log` action or the error log sees them (`08-reliability-and-seo/01-error-handling.md` §5).
 
 ## 7. Retention & Data-Subject Rights
 * Define and document a retention period for every category of stored personal data (e.g. contact-form submissions, donation records). Purge beyond the window.

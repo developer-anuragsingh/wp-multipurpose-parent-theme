@@ -28,6 +28,24 @@ Every dynamic feature must define what happens when its data is missing or the m
 * Log actionable, non-sensitive context (route, error code, timing) — never request bodies or PII.
 * Prefer `WP_Error` for recoverable failures so callers can branch, rather than throwing to a white screen.
 
+### Theme logger (`Atlas\Logger`, `theme/inc/core/class-logger.php`)
+Failures that used to vanish are reported through one logger. Each event fires the **`atlas_log`** action (`$level, $event, $context`) and, when `WP_DEBUG_LOG` is on, is written to the PHP error log (`wp-content/debug.log`) as one line: `[atlas] ERROR contact.mail_failed {"reason":"wp_mail","error":{"code":"wp_mail_failed","message":"SMTP Error: ... [email] via [ip]"}}`.
+
+| Event | Level | When |
+|---|---|---|
+| `contact.mail_failed` | error | `wp_mail()` returned false (core's PHPMailer/SMTP reason is included), or the recipient address is invalid. The message is still stored. |
+| `contact.store_failed` | error | The mail was sent but the submission could not be stored. |
+| `contact.message_lost` | **critical** | The mail failed **and** the submission was not stored (storage failed, or storage is turned off with `atlas_contact_store_submissions`). Nobody will ever see that message. |
+| `contact.challenge_unreachable` | error | Cloudflare Turnstile could not be reached or answered non-200. The form fails closed, so every visitor is rejected until it is back. |
+| `contact.challenge_misconfigured` | error | Turnstile says the secret key is missing or wrong (rejects every visitor). A bot failing the challenge is **not** logged. |
+| `submissions.purge_failed` | error | Expired submissions could not be deleted (the retention promise in `06-security-and-i18n/03-data-protection.md` §7). |
+
+* **Configure:** `atlas_log_to_error_log` (default: `WP_DEBUG_LOG`), `atlas_log_min_level` (default `warning`; levels `debug < info < warning < error < critical`).
+* **Send to Sentry, a logging plugin or a webhook:** `add_action( 'atlas_log', function ( $level, $event, $context ) { /* ... */ }, 10, 3 );`. The action fires for every level, whether or not the error log is on.
+* **Privacy:** context never contains form data. Keys such as `email`, `name`, `phone`, `message`, `ip`, `token`, `secret` become `[redacted]` (any case, nested), e-mail and IPv4/IPv6 addresses inside free text (for example SMTP errors) become `[email]` / `[ip]`, values are cut at 300 bytes, and CR/LF are removed so one event is one line (no log injection).
+* **Adding an event:** `Logger::error( 'area.what_failed', array( 'reason' => 'short_code' ) );`. Log failures the site owner must act on, not visitor mistakes or spam.
+* **Guards:** `tests/test-logger.php` (redaction, masking, one-line format, levels, every event above incl. Turnstile timeout/500/wrong secret vs. bot failure) and `tests/integration/test-contact-rest.php` (a real `wp_mail` failure through the REST route is logged once, with no address or IP).
+
 ## 6. Verification Checklist
 - [ ] 404 renders the template AND returns a 404 status.
 - [ ] Fatal errors don't render a 200; recovery path used.

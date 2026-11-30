@@ -196,6 +196,10 @@ class Submissions {
 	 */
 	public static function store( $data, $sent = true ): int {
 		if ( ! apply_filters( self::FILTER_ENABLED, true ) || ! is_array( $data ) ) {
+			if ( ! $sent ) {
+				// Mail failed and storage is off: nobody will ever see this message.
+				Logger::critical( 'contact.message_lost', array( 'reason' => 'mail_failed_storage_disabled' ) );
+			}
 			return 0;
 		}
 
@@ -221,7 +225,21 @@ class Submissions {
 			)
 		);
 
-		return is_int( $post_id ) && $post_id > 0 ? $post_id : 0;
+		if ( is_int( $post_id ) && $post_id > 0 ) {
+			return $post_id;
+		}
+		if ( $sent ) {
+			Logger::error( 'contact.store_failed', array( 'error' => $post_id instanceof \WP_Error ? $post_id : null ) );
+		} else {
+			Logger::critical(
+				'contact.message_lost',
+				array(
+					'reason' => 'mail_failed_store_failed',
+					'error'  => $post_id instanceof \WP_Error ? $post_id : null,
+				)
+			);
+		}
+		return 0;
 	}
 
 	/**
@@ -264,6 +282,16 @@ class Submissions {
 
 			$removed += $pass;
 
+			if ( $pass < $fetched ) {
+				// Expired personal data that could not be deleted (retention promise).
+				Logger::error(
+					'submissions.purge_failed',
+					array(
+						'failed'         => $fetched - $pass,
+						'retention_days' => self::retention_days(),
+					)
+				);
+			}
 			// A pass that deleted nothing would refetch the same rows forever.
 			if ( 0 === $pass ) {
 				break;

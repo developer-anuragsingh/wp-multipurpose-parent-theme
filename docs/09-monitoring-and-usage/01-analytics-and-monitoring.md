@@ -25,7 +25,7 @@ You can't call something production-ready if you can't tell when it breaks or sl
 
 ## 6. Privacy Guardrails (apply to everything above)
 * Consent before any non-essential tracking (`06-security-and-i18n/03-data-protection.md` §8).
-* No PII in metrics, logs, or error payloads.
+* No PII in metrics, logs, or error payloads. Theme failures (mail, storage, CAPTCHA, retention purge) arrive on the `atlas_log` action already redacted; hook it to forward them to your monitoring tool (`08-reliability-and-seo/01-error-handling.md` §5).
 * All third-party beacons are opt-in and documented.
 
 ## 7. Verification Checklist
