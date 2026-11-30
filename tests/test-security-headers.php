@@ -63,8 +63,9 @@ class Test_Security_Headers {
 		);
 
 		$results[] = array(
-			'name'   => 'CSP style-src includes nonce and style-src-attr allows unsafe-inline',
-			'passed' => 1 === preg_match( "/style-src [^;]*'nonce-/", $csp )
+			'name'   => 'CSP style-src allows self + unsafe-inline without a nonce that would disable core global styles',
+			'passed' => str_contains( $csp, "style-src 'self' 'unsafe-inline'" )
+				&& 0 === preg_match( "/style-src [^;]*'nonce-/", $csp )
 				&& str_contains( $csp, "style-src-attr 'unsafe-inline'" ),
 		);
 

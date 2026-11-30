@@ -60,7 +60,7 @@ $atlas_recipient     = \Atlas\Contact_Settings::filter_recipient_email( get_opti
 		<!-- wp:group {"tagName":"section","align":"wide","className":"atlas-direct-chat"} -->
 		<section class="wp-block-group alignwide atlas-direct-chat" aria-label="<?php echo esc_attr__( 'Instant messaging channels', 'atlas-theme' ); ?>">
 			<!-- wp:heading {"level":2,"style":{"typography":{"fontSize":"var:preset|font-size|small"}}} -->
-			<h2 class="wp-block-heading has-small-font-size" style="text-transform:uppercase;letter-spacing:0.05em;color:var(--wp--preset--color--primary);">
+			<h2 class="wp-block-heading has-small-font-size" style="text-transform:uppercase;letter-spacing:0.05em;color:var(--wp--preset--color--link);">
 				<?php echo esc_html__( 'Instant Direct Messaging', 'atlas-theme' ); ?>
 			</h2>
 			<!-- /wp:heading -->

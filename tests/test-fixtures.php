@@ -92,6 +92,18 @@ class Test_Fixtures {
 				&& 1 === preg_match( '/@media \(max-width: 48rem\)[^{]*\{\s*(?:\/\*.*?\*\/\s*)+\.atlas-nav__toggle\s*\{\s*display:\s*inline-flex/s', $css ),
 		);
 
+		$nested_nav = '<nav class="wp-block-navigation"><ul class="wp-block-navigation__container items-justified-right"><ul class="wp-block-page-list"><li><a href="/">Home</a><ul class="wp-block-navigation__submenu-container"><li><a href="/sub">Sub</a></li></ul></li></ul></ul></nav>';
+		$unwrapped  = Atlas\Assets::unwrap_nested_page_list( $nested_nav );
+
+		$results[] = array(
+			'name'   => 'Nav: unwrap_nested_page_list removes direct <ul> inside <ul> while keeping submenu lists intact',
+			'passed' => str_contains( $unwrapped, 'wp-block-navigation__container' )
+				&& 1 === preg_match( '/<ul[^>]*wp-block-page-list[^>]*>\s*<li>/', $unwrapped )
+				&& str_contains( $unwrapped, '<ul class="wp-block-navigation__submenu-container"><li><a href="/sub">Sub</a></li></ul>' )
+				&& 2 === substr_count( $unwrapped, '<ul' )
+				&& 2 === substr_count( $unwrapped, '</ul>' ),
+		);
+
 		return $results;
 	}
 }
