@@ -187,4 +187,26 @@ class Test_Contact_Rest extends WP_UnitTestCase {
 		$this->assertCount( 1, $posts );
 		$this->assertSame( 'mail_failed', get_post_meta( $posts[0]->ID, 'atlas_mail_status', true ) );
 	}
+	public function test_a_mail_failure_is_logged_without_personal_data(): void {
+		$events = array();
+		$listen = static function ( $level, $event, $context ) use ( &$events ): void {
+			$events[] = array( $level, $event, $context );
+		};
+		add_action( 'atlas_log', $listen, 10, 3 );
+		$fail = static function () {
+			do_action( 'wp_mail_failed', new WP_Error( 'wp_mail_failed', 'SMTP connect() failed for admin@example.org at 192.0.2.10' ) );
+			return false;
+		};
+		add_filter( 'pre_wp_mail', $fail );
+		$this->submit( array() );
+		remove_filter( 'pre_wp_mail', $fail );
+		remove_action( 'atlas_log', $listen, 10 );
+		$names = array_column( $events, 1 );
+		$this->assertSame( array( 'contact.mail_failed' ), $names, 'Exactly one event: the mail failed, the message was stored.' );
+		$this->assertSame( 'error', $events[0][0] );
+		$json = (string) wp_json_encode( $events );
+		$this->assertStringContainsString( 'SMTP connect() failed', $json );
+		$this->assertStringNotContainsString( '@', $json, 'An e-mail address reached the log.' );
+		$this->assertStringNotContainsString( '192.0.2.10', $json, 'An IP address reached the log.' );
+	}
 }

@@ -291,11 +291,21 @@ class Contact_Settings {
 		);
 
 		if ( is_wp_error( $response ) ) {
+			// Fails closed (the visitor is rejected), so the owner must know.
+			Logger::error( 'contact.challenge_unreachable', array( 'error' => $response ) );
 			return false;
 		}
-
-		$body = json_decode( (string) wp_remote_retrieve_body( $response ), true );
-
+		$status = (int) wp_remote_retrieve_response_code( $response );
+		$body   = json_decode( (string) wp_remote_retrieve_body( $response ), true );
+		if ( 200 !== $status || ! is_array( $body ) ) {
+			Logger::error( 'contact.challenge_unreachable', array( 'status' => $status ) );
+			return false;
+		}
+		if ( empty( $body['success'] ) && isset( $body['error-codes'] ) && is_array( $body['error-codes'] )
+			&& array_intersect( array( 'missing-input-secret', 'invalid-input-secret' ), $body['error-codes'] ) ) {
+			// A wrong secret key rejects every visitor: a configuration error.
+			Logger::error( 'contact.challenge_misconfigured', array( 'codes' => array_values( array_map( 'strval', $body['error-codes'] ) ) ) );
+		}
 		return ! empty( $body['success'] );
 	}
 

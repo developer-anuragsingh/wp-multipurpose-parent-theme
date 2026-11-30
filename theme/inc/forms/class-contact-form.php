@@ -793,8 +793,8 @@ class Contact_Form {
 		 * @param string $recipient The default recipient (site admin email).
 		 */
 		$recipient = (string) apply_filters( 'atlas_contact_form_recipient', get_option( 'admin_email' ) );
-
 		if ( ! is_email( $recipient ) ) {
+			Logger::error( 'contact.mail_failed', array( 'reason' => 'invalid_recipient' ) );
 			return false;
 		}
 
@@ -822,7 +822,25 @@ class Contact_Form {
 			$headers[] = 'Reply-To: ' . ( '' !== $safe_name ? $safe_name . ' ' : '' ) . '<' . $email . '>';
 		}
 
-		return (bool) wp_mail( $recipient, $subject, $body, $headers );
+		// Capture core's reason (PHPMailer/SMTP error) for the log; the Logger
+		// masks any e-mail or IP address inside it.
+		$failure  = null;
+		$listener = static function ( $error ) use ( &$failure ): void {
+			$failure = $error;
+		};
+		add_action( 'wp_mail_failed', $listener );
+		$sent = (bool) wp_mail( $recipient, $subject, $body, $headers );
+		remove_action( 'wp_mail_failed', $listener );
+		if ( ! $sent ) {
+			Logger::error(
+				'contact.mail_failed',
+				array(
+					'reason' => 'wp_mail',
+					'error'  => $failure instanceof \WP_Error ? $failure : null,
+				)
+			);
+		}
+		return $sent;
 	}
 
 	/**

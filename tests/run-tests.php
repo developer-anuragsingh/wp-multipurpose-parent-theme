@@ -29,6 +29,7 @@ require_once __DIR__ . '/test-fixtures.php';
 require_once __DIR__ . '/test-icons.php';
 require_once __DIR__ . '/test-typography.php';
 require_once __DIR__ . '/test-readme.php';
+require_once __DIR__ . '/test-logger.php';
 require_once __DIR__ . '/test-schema-nodes.php';
 require_once __DIR__ . '/test-seo-schema.php';
 
@@ -57,6 +58,7 @@ $suites = array(
 	'Icons' => Test_Icons::run(),
 	'Typography & Layout' => Test_Typography::run(),
 	'Readme & Security Policy' => Test_Readme::run(),
+	'Error Logging' => Test_Logger::run(),
 	'Schema Nodes & Cache' => Test_Schema_Nodes::run(),
 	// MUST stay last: defines an SEO-plugin constant that disables Seo/Schema for the rest of the process.
 	'SEO & Schema'       => Test_Seo_Schema::run(),
