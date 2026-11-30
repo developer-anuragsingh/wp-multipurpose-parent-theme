@@ -22,7 +22,15 @@ shift || true
 PATHS=("$@"); [[ ${#PATHS[@]} -eq 0 ]] && PATHS=("/")
 
 LH_VERSION="13.6.0"
-export CHROME_PATH="${CHROME_PATH:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
+if [[ -z "${CHROME_PATH:-}" ]]; then
+	if [[ -x "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" ]]; then
+		export CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+	elif command -v google-chrome >/dev/null 2>&1; then
+		export CHROME_PATH="$(command -v google-chrome)"
+	elif command -v chromium >/dev/null 2>&1; then
+		export CHROME_PATH="$(command -v chromium)"
+	fi
+fi
 OUT="$(mktemp -d)"; trap 'rm -rf "${OUT}"' EXIT
 FAIL=0
 

@@ -128,8 +128,6 @@ class Security_Headers {
 		add_filter( 'wp_headers', array( self::class, 'filter_headers' ), 10, 1 );
 		add_filter( 'wp_inline_script_attributes', array( self::class, 'add_nonce_attribute' ), 10, 1 );
 		add_filter( 'wp_script_attributes', array( self::class, 'add_nonce_attribute' ), 10, 1 );
-		add_filter( 'wp_inline_style_attributes', array( self::class, 'add_nonce_attribute' ), 10, 1 );
-		add_filter( 'wp_style_attributes', array( self::class, 'add_nonce_attribute' ), 10, 1 );
 	}
 
 	/**
@@ -259,8 +257,10 @@ class Security_Headers {
 		$directives = array(
 			'default-src'     => array( "'self'" ),
 			'script-src'      => array( "'self'", $nonce, $hash ),
-			// Allow nonced inline styles, with 'unsafe-inline' fallback for attributes / older agents.
-			'style-src'       => array( "'self'", $nonce, "'unsafe-inline'" ),
+			// WordPress core emits global-styles, block-supports and @font-face
+			// <style> tags without a nonce filter (and CSP ignores 'unsafe-inline'
+			// whenever any 'nonce-' source is present in style-src).
+			'style-src'       => array( "'self'", "'unsafe-inline'" ),
 			'style-src-attr'  => array( "'unsafe-inline'" ),
 			'img-src'         => array( "'self'", 'data:', 'https:' ),
 			'font-src'        => array( "'self'", 'data:' ),

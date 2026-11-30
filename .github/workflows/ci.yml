@@ -167,6 +167,73 @@ jobs:
       - name: Run Playwright E2E & Visual Regression Tests
         run: npm run test:e2e
 
+  wp-audits:
+    name: Real WordPress accessibility & Lighthouse audits
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wordpress_audit
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      WP_AUDIT_DB_HOST: 127.0.0.1:3306
+      WP_AUDIT_DB_NAME: wordpress_audit
+      WP_AUDIT_DB_USER: root
+      WP_AUDIT_DB_PASSWORD: root
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: mysqli
+          tools: composer
+          coverage: none
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 'lts/*'
+          cache: npm
+
+      - name: Install Composer dependencies
+        run: composer install --no-progress --no-interaction --prefer-dist
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build theme assets
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start real WordPress audit site
+        run: scripts/wp-audit-site.sh start
+
+      - name: Run axe accessibility checks on real WordPress
+        env:
+          A11Y_BASE_URL: http://127.0.0.1:8890
+          A11Y_PATHS: /,/contact/,/sample-page/,/category/news/,/audit-post-1-building-accessible-sites/,/?s=audit,/nope-404/
+        run: npx playwright test accessibility
+
+      - name: Run Lighthouse gate on real WordPress
+        run: >-
+          CHROME_PATH="$(node -e 'console.log(require("playwright").chromium.executablePath())')"
+          scripts/lighthouse.sh http://127.0.0.1:8890 / /contact/ /sample-page/
+
+      - name: Stop real WordPress audit site
+        if: always()
+        run: scripts/wp-audit-site.sh stop
+
   secrets:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest
