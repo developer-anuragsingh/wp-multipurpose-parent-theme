@@ -31,17 +31,37 @@ class Test_Templates_And_Patterns extends WP_UnitTestCase {
 		}
 	}
 
+	/**
+	 * Render the contact-page pattern file directly (the block pattern registry
+	 * caches pattern content for the whole request, so option changes made in a
+	 * test would not show through do_blocks()).
+	 */
+	private function render_contact_page(): string {
+		ob_start();
+		include get_template_directory() . '/patterns/contact-page.php';
+		return (string) ob_get_clean();
+	}
 	public function test_the_contact_page_map_is_click_to_load(): void {
-		$html = do_blocks( '<!-- wp:pattern {"slug":"atlas/contact-page"} /-->' );
-		$this->assertStringContainsString( 'data-wp-interactive="atlas/map"', $html, 'The map section is missing (it is on by default).' );
+		update_option( \Atlas\Contact_Settings::OPT_MAP_TYPE, 'coords' );
+		update_option( \Atlas\Contact_Settings::OPT_MAP_COORDS, '19.0760,72.8777' );
+		$html = $this->render_contact_page();
+		$this->assertStringContainsString( 'data-wp-interactive="atlas/map"', $html, 'A configured map is missing.' );
 		$this->assertStringNotContainsString( '<iframe', $html, 'A Google iframe in the server HTML loads before consent.' );
-		$this->assertMatchesRegularExpression( '#<a class="atlas-map__link" href="https://www\.google\.com/maps/search/\?api=1&\#038;query=#', $html );
-		// The registry caches pattern content per request, so check the switch
-		// through the same calls the pattern makes.
+		$this->assertMatchesRegularExpression( '#<a class="atlas-map__link" href="https://www\.google\.com/maps/search/\?api=1&\#038;query=19\.0760%2C72\.8777"#', $html );
 		update_option( \Atlas\Contact_Settings::OPT_SHOW_MAP, '0' );
-		$off = \Atlas\Contact_Settings::render_map( \Atlas\Contact_Settings::get_map_embed_url() );
-		delete_option( \Atlas\Contact_Settings::OPT_SHOW_MAP );
-		$this->assertSame( '', $off, 'The map renders although its switch is off.' );
+		$this->assertStringNotContainsString( 'atlas-map', $this->render_contact_page(), 'The map renders although its switch is off.' );
+	}
+	public function test_an_unconfigured_contact_page_shows_no_sample_location(): void {
+		$html = $this->render_contact_page();
+		$this->assertStringNotContainsString( 'atlas-map', $html, 'An unconfigured map fell back to a sample location.' );
+		$this->assertStringNotContainsString( 'Connaught Place', $html );
+		$this->assertStringNotContainsString( '2345 6789', $html, 'A sample phone number is shown as the site\'s own.' );
+		$this->assertStringContainsString( 'mailto:', $html, 'The real admin email card should still show.' );
+	}
+	public function test_the_customizer_rejects_a_non_google_map_url(): void {
+		$this->assertSame( '', \Atlas\Contact_Settings::sanitize_map_url( 'https://evil.example/maps' ) );
+		update_option( \Atlas\Contact_Settings::OPT_MAP_URL, 'https://evil.example/maps' );
+		$this->assertSame( '', \Atlas\Contact_Settings::get_map_embed_url(), 'A stored non-Google URL must not be embedded.' );
 	}
 	public function test_the_contact_pattern_ships_a_valid_form_token_and_no_nonce(): void {
 		$html = WP_Block_Patterns_Registry::get_instance()->get_registered( 'atlas/contact-form' )['content'];

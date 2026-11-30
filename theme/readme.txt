@@ -52,7 +52,7 @@ Please report it privately as described in SECURITY.md in the project repository
 * Contact form submissions are stored as private posts, visible only to administrators, and deleted automatically after 90 days (filter: atlas_submission_retention_days). They are included in WordPress's personal data export and erase tools.
 * The language switcher stores the chosen language in the atlas_locale cookie (one year, HttpOnly, SameSite=Lax, Secure on HTTPS). It holds only the language code.
 * The dark mode toggle stores the chosen mode in the browser's localStorage (atlas-theme-mode). It is never sent to the server.
-* Fonts are self-hosted, and the theme loads no third-party scripts, fonts or trackers. The Contact Us page's Google map is click-to-load: nothing is requested from Google until the visitor clicks "Show map" (Google then receives the visitor's IP address and may set cookies). Turn the map off in Appearance > Customize > Atlas: Contact Page & Channels > Show Google Maps Section.
+* Fonts are self-hosted, and the theme loads no third-party scripts, fonts or trackers. The Contact Us page's Google map is click-to-load: nothing is requested from Google until the visitor clicks "Show map" (Google then receives the visitor's IP address and may set cookies). The map, address, phone number and opening hours appear only after you set them in Appearance > Customize > Atlas: Contact Page & Channels (the theme shows no sample values); the map accepts Google Maps URLs or coordinates. Turn the map off there with Show Google Maps Section.
 
 == Changelog ==
 
