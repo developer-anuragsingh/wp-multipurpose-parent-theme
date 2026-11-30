@@ -76,3 +76,15 @@ Devanagari stacks vowel signs above and below the letters, so the Latin body siz
 * **Mobile handling:** `100dvh` tracks dynamic mobile browser toolbars, `env(safe-area-inset-bottom, 0)` clears notched home indicators, and `parts/footer.html` sets `"overlayMenu":"never"` with wrapped links (`min-block-size: 1.5rem`) so footer navigation stays visible and meets 24px touch-target sizing without a second mobile hamburger.
 * **Single `<footer>` landmark:** Templates emit the outer `<footer class="wp-block-template-part">`, and the template parts (`parts/footer.html`, `parts/footer-landing.html`, `child-themes/atlas-business/parts/footer.html`) use an inner `<div>` rather than a nested `<footer>`.
 * **Guards:** `tests/test-typography.php`, `tests/integration/test-templates-and-patterns.php`, and `tests/e2e/navigation-layout.spec.js` (desktop `1280×720` and mobile `375×667`).
+
+### Disabling the sticky‑footer
+If a child‑theme wants to revert to the classic scrolling footer, add the following CSS rule to its stylesheet:
+
+```css
+.wp-site-blocks {
+    min-height: auto; /* remove 100dvh flex container */
+    display: block;   /* fallback to normal block layout */
+}
+```
+
+This will override the `100dvh` flex‑push behaviour introduced in this PR.
