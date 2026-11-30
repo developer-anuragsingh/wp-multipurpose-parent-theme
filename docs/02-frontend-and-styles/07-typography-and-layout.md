@@ -69,3 +69,22 @@ Devanagari stacks vowel signs above and below the letters, so the Latin body siz
 * **Fonts.** Inter and Sora have no Devanagari glyphs; Hindi text uses the `system-ui` fallback in the font stack (Kohinoor/ITF Devanagari on Apple, Nirmala UI on Windows, Noto Sans Devanagari on Android).
 * **Child themes** that change the scale can override the Hindi values with the same `:root:lang(hi)` selector in their own CSS.
 * **Guards:** `tests/test-typography.php` (Hindi body 15-16px, captions 13-14px, line-height >= 1.7, no unscoped `:lang(hi)`) and `tests/e2e/language-switcher.spec.js` (computed body size and leading on a Hindi root; an inline Hindi paragraph on an English page keeps the Latin size). Verified on the Studio site: `?lang=hi` body 15.03px at 412px and 16px at 1280px, English unchanged (14.1px / 15px).
+
+## 7. Sticky-at-Bottom Footer & Mobile Visibility
+`theme/assets/css/interactivity.css` turns WordPress's `.wp-site-blocks` wrapper into a full-viewport flex column (`min-height: 100vh; min-height: calc(100dvh - var(--wp-admin--admin-bar--height, 0px))`) and pushes `.wp-site-blocks > footer.wp-block-template-part` to the bottom via `margin-block-start: auto`:
+* **Why flex push-to-bottom (not `position: fixed`):** Short pages (`404`, empty `search`, `maintenance`) anchor the footer cleanly to the bottom edge without overlapping content or breaking WCAG 2.2 SC 2.4.11 (Focus Not Obscured) on long pages, tall multi-column child footers (`atlas-business`), or landscape/keyboard-open phones.
+* **Mobile handling:** `100dvh` tracks dynamic mobile browser toolbars, `env(safe-area-inset-bottom, 0)` clears notched home indicators, and `parts/footer.html` sets `"overlayMenu":"never"` with wrapped links (`min-block-size: 1.5rem`) so footer navigation stays visible and meets 24px touch-target sizing without a second mobile hamburger.
+* **Single `<footer>` landmark:** Templates emit the outer `<footer class="wp-block-template-part">`, and the template parts (`parts/footer.html`, `parts/footer-landing.html`, `child-themes/atlas-business/parts/footer.html`) use an inner `<div>` rather than a nested `<footer>`.
+* **Guards:** `tests/test-typography.php`, `tests/integration/test-templates-and-patterns.php`, and `tests/e2e/navigation-layout.spec.js` (desktop `1280×720` and mobile `375×667`).
+
+### Disabling the sticky‑footer
+If a child‑theme wants to revert to the classic scrolling footer, add the following CSS rule to its stylesheet:
+
+```css
+.wp-site-blocks {
+    min-height: auto; /* remove 100dvh flex container */
+    display: block;   /* fallback to normal block layout */
+}
+```
+
+This will override the `100dvh` flex‑push behaviour introduced in this PR.

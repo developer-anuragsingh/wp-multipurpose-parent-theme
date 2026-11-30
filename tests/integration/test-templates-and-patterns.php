@@ -89,6 +89,15 @@ class Test_Templates_And_Patterns extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'javascript:', $md );
 	}
 
+	public function test_footer_parts_have_no_nested_footer_and_no_mobile_overlay(): void {
+		$footer_html  = do_blocks( '<!-- wp:template-part {"slug":"footer","area":"footer","tagName":"footer"} /-->' );
+		$landing_html = do_blocks( '<!-- wp:template-part {"slug":"footer-landing","area":"footer","tagName":"footer"} /-->' );
+
+		$this->assertSame( 1, substr_count( strtolower( $footer_html ), '<footer' ), 'footer part should emit exactly one <footer>.' );
+		$this->assertSame( 1, substr_count( strtolower( $landing_html ), '<footer' ), 'footer-landing part should emit exactly one <footer>.' );
+		$this->assertStringNotContainsString( 'wp-block-navigation__responsive-container-open', $footer_html, 'Footer links should stay directly visible on mobile without an overlay button.' );
+	}
+
 	public function test_navigation_fallback_never_nests_a_ul_directly_inside_a_ul(): void {
 		self::factory()->post->create(
 			array(
