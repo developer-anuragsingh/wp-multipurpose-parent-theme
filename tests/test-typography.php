@@ -206,6 +206,28 @@ class Test_Typography {
 			'passed' => isset( $block[1] ) && 1 === preg_match( '/font-size:\s*1rem\s*;/', $block[1] ),
 		);
 
+		// --- Footer: sticky-at-bottom flex shell, single landmark, mobile-visible nav. ---
+		$interactivity_css = (string) file_get_contents( ATLAS_THEME_DIR . '/assets/css/interactivity.css' );
+		$results[]         = array(
+			'name'   => 'Layout: .wp-site-blocks uses a 100dvh flex column and pushes the footer to the bottom',
+			'passed' => 1 === preg_match( '/\.wp-site-blocks\s*\{[^}]*min-height:\s*calc\(100dvh\s*-\s*var\(--wp-admin--admin-bar--height,\s*0px\)\)[^}]*display:\s*flex;\s*flex-direction:\s*column/s', $interactivity_css )
+				&& 1 === preg_match( '/\.wp-site-blocks\s*>\s*footer\.wp-block-template-part\s*\{[^}]*margin-block-start:\s*auto;/s', $interactivity_css ),
+		);
+
+		$footer_html         = (string) file_get_contents( ATLAS_THEME_DIR . '/parts/footer.html' );
+		$footer_landing_html = (string) file_get_contents( ATLAS_THEME_DIR . '/parts/footer-landing.html' );
+		$biz_footer_html     = (string) file_get_contents( dirname( ATLAS_THEME_DIR ) . '/child-themes/atlas-business/parts/footer.html' );
+
+		$results[] = array(
+			'name'   => 'Layout: footer parts have no nested <footer> tag, keep mobile nav visible, and use surface in dark mode',
+			'passed' => ! str_contains( $footer_html, '<footer' )
+				&& ! str_contains( $footer_landing_html, '<footer' )
+				&& ! str_contains( $biz_footer_html, '<footer' )
+				&& str_contains( $footer_html, '"overlayMenu":"never"' )
+				&& ! str_contains( $biz_footer_html, 'has-white-background-color' )
+				&& str_contains( $biz_footer_html, 'has-surface-background-color' ),
+		);
+
 		return $results;
 	}
 }

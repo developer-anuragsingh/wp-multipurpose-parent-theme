@@ -240,6 +240,40 @@
 }
 
 /* -------------------------------------------------------------------------
+ * Site shell & sticky-at-bottom footer.
+ *
+ * Keeps the footer anchored to the bottom of the viewport on short pages
+ * (404, empty search, maintenance) while flowing naturally below long pages.
+ * Uses 100dvh so mobile browser chrome does not hide the footer below the
+ * fold, subtracts WP's admin bar height when logged in, and adds safe-area
+ * padding for notched mobile devices.
+ * ------------------------------------------------------------------------- */
+.wp-site-blocks {
+	min-height: 100vh;
+	min-height: calc(100dvh - var(--wp-admin--admin-bar--height, 0px));
+	display: flex;
+	flex-direction: column;
+}
+
+.wp-site-blocks > footer.wp-block-template-part {
+	margin-block-start: auto;
+	border-top: 1px solid var(--wp--preset--color--border);
+	padding-block-end: env(safe-area-inset-bottom, 0);
+}
+
+footer.wp-block-template-part .wp-block-navigation__container {
+	flex-wrap: wrap;
+	gap: 0.5rem 1rem;
+}
+
+footer.wp-block-template-part .wp-block-navigation-item__content {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 1.5rem;
+	padding-block: 0.25rem;
+}
+
+/* -------------------------------------------------------------------------
  * Header action controls & Language switcher.
  * ------------------------------------------------------------------------- */
 .atlas-header-actions {

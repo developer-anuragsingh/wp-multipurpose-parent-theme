@@ -252,3 +252,67 @@ test.describe( 'Mobile navigation survives a failed navigation.js', () => {
 		await expect( toggle ).toHaveAttribute( 'aria-expanded', 'true' );
 	} );
 } );
+
+test.describe( 'Sticky-at-bottom footer stays anchored without overlapping content', () => {
+	for ( const [ label, vp ] of [
+		[ 'desktop', { width: 1280, height: 720 } ],
+		[ 'mobile', { width: 375, height: 667 } ],
+	] ) {
+		test( `${ label }: sits at viewport bottom on short pages and flows below long content`, async ( {
+			page,
+		} ) => {
+			await page.setViewportSize( vp );
+			await page.goto( '/interactive' );
+
+			// Shrink <main> so total content is shorter than the viewport.
+			await page.evaluate( () => {
+				const main = document.querySelector( 'main' );
+				main.innerHTML = '<p>Short page content.</p>';
+			} );
+
+			const shortBox = await page.evaluate( () => {
+				const main = document
+					.querySelector( 'main' )
+					.getBoundingClientRect();
+				const footer = document
+					.querySelector( 'footer' )
+					.getBoundingClientRect();
+				return {
+					mainBottom: Math.round( main.bottom ),
+					footerTop: Math.round( footer.top ),
+					footerBottom: Math.round( footer.bottom ),
+					vh: window.innerHeight,
+				};
+			} );
+
+			expect( shortBox.footerTop ).toBeGreaterThanOrEqual(
+				shortBox.mainBottom
+			);
+			expect( shortBox.footerBottom ).toBe( shortBox.vh );
+
+			// Expand <main> beyond the viewport height: footer must flow below, not float over <main>.
+			await page.evaluate( () => {
+				const main = document.querySelector( 'main' );
+				main.innerHTML =
+					'<div style="height: 1600px;">Tall page content</div>';
+			} );
+
+			const tallBox = await page.evaluate( () => {
+				const main = document
+					.querySelector( 'main' )
+					.getBoundingClientRect();
+				const footer = document
+					.querySelector( 'footer' )
+					.getBoundingClientRect();
+				return {
+					mainBottom: Math.round( main.bottom ),
+					footerTop: Math.round( footer.top ),
+				};
+			} );
+
+			expect( tallBox.footerTop ).toBeGreaterThanOrEqual(
+				tallBox.mainBottom
+			);
+		} );
+	}
+} );
