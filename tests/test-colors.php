@@ -120,6 +120,14 @@ class Test_Colors {
 				&& false === strpos( (string) file_get_contents( ATLAS_THEME_DIR . '/patterns/impact-metrics.php' ), 'has-accent-color' ),
 		);
 
+		$contact_css = (string) file_get_contents( ATLAS_THEME_DIR . '/src/css/contact-form.css' );
+
+		$results[] = array(
+			'name'   => 'Colours: contact cards, inputs and icon pills use dark-mode aware "surface" instead of fixed "white"',
+			'passed' => ! preg_match( '/\.atlas-(?:info-card|icon-pill|contact-form__input)\s*\{[^}]*--wp--preset--color--white/', $contact_css )
+				&& str_contains( $contact_css, '--wp--preset--color--surface' ),
+		);
+
 		return $results;
 	}
 }

@@ -113,5 +113,8 @@ class Setup {
 	 */
 	public static function enqueue_assets(): void {
 		wp_enqueue_style( 'atlas-theme', get_stylesheet_uri(), array(), ATLAS_THEME_VERSION );
+		if ( function_exists( 'wp_style_add_data' ) ) {
+			wp_style_add_data( 'atlas-theme', 'path', get_stylesheet_directory() . '/style.css' );
+		}
 	}
 }

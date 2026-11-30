@@ -97,4 +97,17 @@ class Test_Templates_And_Patterns extends WP_UnitTestCase {
 		$this->assertSame( 1, substr_count( strtolower( $landing_html ), '<footer' ), 'footer-landing part should emit exactly one <footer>.' );
 		$this->assertStringNotContainsString( 'wp-block-navigation__responsive-container-open', $footer_html, 'Footer links should stay directly visible on mobile without an overlay button.' );
 	}
+
+	public function test_navigation_fallback_never_nests_a_ul_directly_inside_a_ul(): void {
+		self::factory()->post->create(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+				'post_title'  => 'Sample Audit Page',
+			)
+		);
+		$html = do_blocks( '<!-- wp:navigation {"overlayMenu":"never","layout":{"type":"flex","justifyContent":"right"}} /-->' );
+		$this->assertStringContainsString( 'Sample Audit Page', $html );
+		$this->assertDoesNotMatchRegularExpression( '/<ul\b[^>]*>\s*<ul\b/i', $html );
+	}
 }

@@ -96,6 +96,7 @@ class Assets {
 		add_action( 'wp_head', array( self::class, 'print_theme_mode_script' ), 0 );
 		add_action( 'wp_head', array( self::class, 'preload_critical_fonts' ), 1 );
 		add_filter( 'render_block_core/quote', array( self::class, 'render_copy_controls' ), 10, 2 );
+		add_filter( 'render_block_core/navigation', array( self::class, 'unwrap_nested_page_list' ), 10, 1 );
 		add_filter( 'wp_content_img_tag', array( self::class, 'optimize_content_images' ), 10, 2 );
 	}
 
@@ -188,6 +189,68 @@ class Assets {
 		}
 
 		return substr( $block_content, 0, $pos ) . $controls . substr( $block_content, $pos );
+	}
+
+	/**
+	 * Unwrap WordPress core's nested page-list <ul> inside core/navigation.
+	 *
+	 * When a core/navigation block falls back to core/page-list (before a
+	 * wp_navigation post is saved), core checks `next_tag( 'LI' )` on the
+	 * page-list output, sees an <li> inside <ul class="wp-block-page-list">,
+	 * and wraps the <ul> inside <ul class="wp-block-navigation__container">.
+	 * Unwrapping the inner <ul> restores valid <ul><li>...</li></ul> markup
+	 * while keeping the `wp-block-page-list` class on the container list.
+	 *
+	 * @param string $block_content Rendered navigation block HTML.
+	 * @return string Valid HTML with no direct <ul> inside <ul>.
+	 */
+	public static function unwrap_nested_page_list( string $block_content ): string {
+		if ( ! str_contains( $block_content, 'wp-block-page-list' ) || ! str_contains( $block_content, 'wp-block-navigation__container' ) ) {
+			return $block_content;
+		}
+
+		if ( 1 !== preg_match( '/(<ul\b[^>]*\bwp-block-navigation__container\b[^>]*>)\s*(<ul\b[^>]*\bwp-block-page-list\b[^>]*>)/i', $block_content, $m, PREG_OFFSET_CAPTURE ) ) {
+			return $block_content;
+		}
+
+		$outer_open   = $m[1][0];
+		$outer_offset = $m[1][1];
+		$inner_open   = $m[2][0];
+		$inner_offset = $m[2][1];
+		$search_from  = $inner_offset + strlen( $inner_open );
+
+		if ( ! preg_match_all( '/<\/?ul\b[^>]*>/i', $block_content, $tags, PREG_OFFSET_CAPTURE, $search_from ) ) {
+			return $block_content;
+		}
+
+		$depth        = 1;
+		$close_offset = null;
+		$close_len    = 0;
+
+		foreach ( $tags[0] as $tag ) {
+			$is_close = 0 === stripos( $tag[0], '</ul' );
+			$depth   += $is_close ? -1 : 1;
+			if ( 0 === $depth ) {
+				$close_offset = $tag[1];
+				$close_len    = strlen( $tag[0] );
+				break;
+			}
+		}
+
+		if ( null === $close_offset ) {
+			return $block_content;
+		}
+
+		// Remove closing </ul> first (higher offset), then inner <ul ...>, then promote class.
+		$updated = substr( $block_content, 0, $close_offset ) . substr( $block_content, $close_offset + $close_len );
+		$updated = substr( $updated, 0, $inner_offset ) . substr( $updated, $inner_offset + strlen( $inner_open ) );
+
+		if ( ! str_contains( $outer_open, 'wp-block-page-list' ) ) {
+			$promoted = (string) preg_replace( '/\bclass=(["\'])/i', 'class=$1wp-block-page-list ', $outer_open, 1 );
+			$updated  = substr( $updated, 0, $outer_offset ) . $promoted . substr( $updated, $outer_offset + strlen( $outer_open ) );
+		}
+
+		return $updated;
 	}
 
 	/**

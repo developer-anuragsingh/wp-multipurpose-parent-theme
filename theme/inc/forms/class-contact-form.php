@@ -944,6 +944,9 @@ class Contact_Form {
 				array( 'atlas-theme' ),
 				ATLAS_THEME_VERSION
 			);
+			if ( function_exists( 'wp_style_add_data' ) ) {
+				wp_style_add_data( self::STYLE_HANDLE, 'path', $style_file );
+			}
 		}
 	}
 
