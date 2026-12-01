@@ -227,11 +227,11 @@
 .atlas-field :where(input, select, textarea) {
 	max-width: 100%;
 	padding: var(--wp--preset--spacing--20) var(--wp--preset--spacing--30);
-	border: 1px solid var(--wp--preset--color--dark);
+	border: 1px solid var(--wp--preset--color--border);
 	border-radius: 0.375rem;
-	background-color: var(--wp--preset--color--white);
+	background-color: var(--wp--preset--color--surface);
 	color: var(--wp--preset--color--dark);
-	font-size: var(--wp--preset--font-size--medium);
+	font-size: max(1rem, var(--wp--preset--font-size--medium));
 }
 
 /* R7.2/R7.3 invalid — accent border signals the field needs attention. The
@@ -250,9 +250,9 @@
 }
 
 /* Inline error message, associated to its field via aria-describedby (R7.3).
-   Hidden until form.js reveals it; styled with the accent preset. */
+   Hidden until form.js reveals it; uses text-safe accent token. */
 .atlas-field__error {
-	color: var(--wp--preset--color--accent);
+	color: var(--wp--preset--color--accent-text);
 	font-size: var(--wp--preset--font-size--small);
 }
 

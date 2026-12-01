@@ -46,4 +46,31 @@ test.describe( 'Atlas Contact Form Validation E2E', () => {
 		await submitBtn.click();
 		await expect( emailError ).toHaveText( '' );
 	} );
+
+	test( 'form inputs stay >= 16px on mobile (no iOS zoom) and readable in dark mode', async ( {
+		page,
+	} ) => {
+		await page.setViewportSize( { width: 375, height: 667 } );
+		await page.evaluate( () =>
+			document.documentElement.setAttribute( 'data-theme', 'dark' )
+		);
+
+		const styles = await page.evaluate( () => {
+			return [ '#contact-name', '#contact-message' ].map( ( sel ) => {
+				const s = window.getComputedStyle(
+					document.querySelector( sel )
+				);
+				return {
+					fontSize: parseFloat( s.fontSize ),
+					color: s.color,
+					backgroundColor: s.backgroundColor,
+				};
+			} );
+		} );
+
+		for ( const field of styles ) {
+			expect( field.fontSize ).toBeGreaterThanOrEqual( 16 );
+			expect( field.color ).not.toBe( field.backgroundColor );
+		}
+	} );
 } );
