@@ -28,6 +28,28 @@ const ALLOWED_TOP_KEYS = new Set( [
 
 const errors = [];
 
+/**
+ * Verify that $schema points to an official HTTPS WordPress theme.json schema.
+ *
+ * @param {unknown} value Raw $schema field value.
+ * @return {boolean} True when the schema URL matches https://schemas.wp.org/.../theme.json.
+ */
+function isValidThemeSchemaUrl( value ) {
+	if ( typeof value !== 'string' ) {
+		return false;
+	}
+	try {
+		const url = new URL( value );
+		return (
+			url.protocol === 'https:' &&
+			url.hostname === 'schemas.wp.org' &&
+			url.pathname.endsWith( '/theme.json' )
+		);
+	} catch {
+		return false;
+	}
+}
+
 function checkFile( relPath, { isParent = false } = {} ) {
 	const fullPath = path.join( REPO_ROOT, relPath );
 	if ( ! fs.existsSync( fullPath ) ) {
@@ -52,11 +74,7 @@ function checkFile( relPath, { isParent = false } = {} ) {
 		errors.push( `${ relPath }: expected version 3, got ${ String( parsed.version ) }` );
 	}
 
-	if (
-		typeof parsed.$schema !== 'string' ||
-		! parsed.$schema.includes( 'schemas.wp.org' ) ||
-		! parsed.$schema.endsWith( 'theme.json' )
-	) {
+	if ( ! isValidThemeSchemaUrl( parsed.$schema ) ) {
 		errors.push( `${ relPath }: missing or unexpected $schema (${ String( parsed.$schema ) })` );
 	}
 
