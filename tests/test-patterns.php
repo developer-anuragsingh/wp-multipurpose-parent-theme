@@ -134,6 +134,19 @@ class Test_Patterns {
 			'passed' => $passthru_html === $plain_html,
 		);
 
+		$card_border_ok = true;
+		foreach ( array( 'quotes-masonry', 'pricing-table', 'impact-metrics', 'testimonial', 'editorial-toc' ) as $slug ) {
+			$src = (string) file_get_contents( ATLAS_THEME_DIR . '/patterns/' . $slug . '.php' );
+			if ( str_contains( $src, '"borderColor":"light"' ) || str_contains( $src, 'has-light-border-color' ) || ! str_contains( $src, '"borderColor":"border"' ) ) {
+				$card_border_ok = false;
+			}
+		}
+
+		$results[] = array(
+			'name'   => 'Patterns: card borders use visible "border" preset (never page-matching "light")',
+			'passed' => $card_border_ok,
+		);
+
 		return $results;
 	}
 }
