@@ -25,6 +25,7 @@ You are an expert WordPress developer and System Architect. When writing or modi
   - **Consent & rights:** consent-gate non-essential collection and third-party embeds; wire WordPress core privacy export/erasure hooks for any stored PII; define retention periods. GEO endpoints (`llms.txt`, `?format=md`) expose only already-public content.
   - **Uploads:** validate type by content and size, block executable types, and route through `wp_handle_upload()` with capability checks.
   - **Compliance:** design to the strictest applicable regime (GDPR, India DPDP Act, CCPA/CPRA).
+* **Strict URL & Host Validation:** Never check URLs, redirects, embeds, or `$schema` domains via substring matching (`includes()`, `indexOf()`, `str_contains()`, unanchored regex). Always parse with `new URL()` (JS) or `wp_parse_url()` (PHP) and compare exact `protocol`/`scheme`, `hostname`/`host`, and path against an allow-list so CodeQL `js/incomplete-url-substring-sanitization` alerts cannot occur.
 
 ## 3. Database & WP Studio Compatibility
 * **SQLite vs Production MySQL Engine Alert:** Local development operates on WordPress Studio (WASM + SQLite). When generating `$wpdb` queries or database interactions, you MUST ensure the code is compatible with both SQLite and production MySQL/MariaDB.

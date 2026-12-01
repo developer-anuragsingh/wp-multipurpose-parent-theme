@@ -33,6 +33,7 @@ Follow `docs/06-security-and-i18n/01-security-and-data.md`, `03-data-protection.
    - Never touch raw cardholder data; delegate payment capture to WooCommerce payment blocks / PCI gateway.
    - Never log PII or raw payloads; keep `WP_DEBUG_DISPLAY` off in production and fail closed with generic messages.
    - Gate third-party embeds (e.g., Google Maps) behind click-to-load consent and URL host allow-listing (`Atlas\Contact_Settings`).
+   - Validate external, redirect, or `$schema` URLs via `new URL()` (JS) or `wp_parse_url()` (PHP) checking exact `protocol`/`scheme` and `hostname`/`host` — NEVER substring matching (`includes()`, `indexOf()`, `str_contains()`), which triggers CodeQL `js/incomplete-url-substring-sanitization`.
    - Set `HttpOnly`, `SameSite`, and `Secure` (on HTTPS) on personal/preference cookies where JS does not need them (`Atlas\I18n`).
 
 5. **Verification**
