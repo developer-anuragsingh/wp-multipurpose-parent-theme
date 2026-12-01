@@ -13,8 +13,32 @@ test.describe( 'Atlas Copy Quote to Clipboard E2E', () => {
 	test( 'copy button is an icon-only control that copies the quote', async ( {
 		page,
 	} ) => {
-		const copyButton = page.locator( '.atlas-copy__button' );
+		const quote = page.locator( '.wp-block-quote.is-style-atlas-copyable' );
+		const copyButton = quote.locator( '.atlas-copy__button' );
 		await expect( copyButton ).toBeVisible();
+
+		// Cite and copy button align on one compact bottom row on quotes.
+		const rowBoxes = await quote.evaluate( ( q ) => {
+			const cite = q.querySelector( 'cite' ).getBoundingClientRect();
+			const btn = q
+				.querySelector( '.atlas-copy__button' )
+				.getBoundingClientRect();
+			return {
+				citeTop: cite.top,
+				citeBottom: cite.bottom,
+				citeRight: cite.right,
+				btnTop: btn.top,
+				btnBottom: btn.bottom,
+				btnLeft: btn.left,
+			};
+		} );
+		expect( rowBoxes.btnLeft ).toBeGreaterThanOrEqual( rowBoxes.citeRight );
+		expect(
+			Math.abs(
+				( rowBoxes.citeTop + rowBoxes.citeBottom ) / 2 -
+					( rowBoxes.btnTop + rowBoxes.btnBottom ) / 2
+			)
+		).toBeLessThanOrEqual( 4 );
 
 		// Icon-only: no visible text, but a stable accessible name and tooltip.
 		await expect( copyButton ).toHaveAttribute(
@@ -39,7 +63,7 @@ test.describe( 'Atlas Copy Quote to Clipboard E2E', () => {
 		);
 
 		// Success is announced once, through the live region.
-		await expect( page.locator( '.atlas-copy__status' ) ).toHaveText(
+		await expect( quote.locator( '.atlas-copy__status' ) ).toHaveText(
 			'Copied!'
 		);
 
@@ -55,7 +79,45 @@ test.describe( 'Atlas Copy Quote to Clipboard E2E', () => {
 		await expect( copyButton.locator( '.atlas-icon--copy' ) ).toBeVisible( {
 			timeout: 5000,
 		} );
-		await expect( page.locator( '.atlas-copy__status' ) ).toHaveText( '' );
+		await expect( quote.locator( '.atlas-copy__status' ) ).toHaveText( '' );
+	} );
+
+	test( 'inline copy button sits beside text and copies explicit text', async ( {
+		page,
+	} ) => {
+		const row = page.locator( '.atlas-info-card__body--copyable' );
+		const link = row.locator( 'a' );
+		const inlineCopy = row.locator( '.atlas-copy--inline .atlas-copy__button' );
+		await expect( inlineCopy ).toBeVisible();
+
+		const boxes = await row.evaluate( ( el ) => {
+			const a = el.querySelector( 'a' ).getBoundingClientRect();
+			const btn = el
+				.querySelector( '.atlas-copy__button' )
+				.getBoundingClientRect();
+			return {
+				linkRight: a.right,
+				btnLeft: btn.left,
+				linkMidY: ( a.top + a.bottom ) / 2,
+				btnMidY: ( btn.top + btn.bottom ) / 2,
+			};
+		} );
+		expect( boxes.btnLeft ).toBeGreaterThanOrEqual( boxes.linkRight );
+		expect( Math.abs( boxes.linkMidY - boxes.btnMidY ) ).toBeLessThanOrEqual(
+			4
+		);
+
+		await inlineCopy.click();
+		await expect(
+			inlineCopy.locator( '.atlas-icon--check' )
+		).toBeVisible();
+		await expect(
+			row.locator( '.atlas-copy__status' )
+		).toHaveText( 'Copied!' );
+		const copied = await page.evaluate( () =>
+			navigator.clipboard.readText()
+		);
+		expect( copied ).toBe( 'hello@example.com' );
 	} );
 } );
 test.describe( 'Copy button reserves its space (no layout shift)', () => {
@@ -97,10 +159,14 @@ test.describe( 'Copy button reserves its space (no layout shift)', () => {
 				document.fonts.load( '700 16px Sora' ),
 			] )
 		);
-		await expect( page.locator( '.atlas-copy__button' ) ).toBeHidden();
+		await expect(
+			page.locator( '.wp-block-quote.is-style-atlas-copyable .atlas-copy__button' )
+		).toBeHidden();
 		const before = await measure( page );
 		release();
-		await expect( page.locator( '.atlas-copy__button' ) ).toBeVisible();
+		await expect(
+			page.locator( '.wp-block-quote.is-style-atlas-copyable .atlas-copy__button' )
+		).toBeVisible();
 		const after = await measure( page );
 		expect( after ).toEqual( before );
 	} );
@@ -111,22 +177,23 @@ test.describe( 'Copy button reserves its space (no layout shift)', () => {
 			route.abort()
 		);
 		await page.goto( '/interactive' );
-		const info = await page
-			.locator( '.atlas-copy__button' )
-			.evaluate( ( el ) => {
-				const box = el.getBoundingClientRect();
-				return {
-					hiddenAttr: el.hasAttribute( 'hidden' ),
-					width: box.width,
-					height: box.height,
-					visibility: window.getComputedStyle( el ).visibility,
-				};
-			} );
+		const quoteButton = page.locator(
+			'.wp-block-quote.is-style-atlas-copyable .atlas-copy__button'
+		);
+		const info = await quoteButton.evaluate( ( el ) => {
+			const box = el.getBoundingClientRect();
+			return {
+				hiddenAttr: el.hasAttribute( 'hidden' ),
+				width: box.width,
+				height: box.height,
+				visibility: window.getComputedStyle( el ).visibility,
+			};
+		} );
 		expect( info.hiddenAttr ).toBe( true );
 		expect( info.width ).toBeGreaterThan( 0 );
 		expect( info.height ).toBeGreaterThan( 0 );
 		// visibility:hidden also removes it from the tab order and a11y tree.
 		expect( info.visibility ).toBe( 'hidden' );
-		await expect( page.locator( '.atlas-copy__button' ) ).toBeHidden();
+		await expect( quoteButton ).toBeHidden();
 	} );
 } );

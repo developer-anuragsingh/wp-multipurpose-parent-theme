@@ -295,9 +295,21 @@
 	line-height: 1.5;
 }
 
+.atlas-info-card__body--copyable {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--wp--preset--spacing--20);
+}
+
+.atlas-info-card__value {
+	overflow-wrap: anywhere;
+}
+
 .atlas-info-card__body a {
 	color: inherit;
 	text-decoration: underline;
+	overflow-wrap: anywhere;
 }
 
 /* Google Maps Container */

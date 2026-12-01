@@ -105,10 +105,11 @@ $atlas_recipient     = \Atlas\Contact_Settings::filter_recipient_email( get_opti
 								<?php echo \Atlas\Icons::get( 'phone' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 								<span><?php echo esc_html__( 'Phone', 'atlas-theme' ); ?></span>
 							</div>
-							<div class="atlas-info-card__body">
+							<div class="atlas-info-card__body atlas-info-card__body--copyable">
 								<a href="tel:<?php echo esc_attr( preg_replace( '/[^0-9+]/', '', $atlas_info['phone'] ) ); ?>">
 									<?php echo esc_html( $atlas_info['phone'] ); ?>
 								</a>
+								<?php echo \Atlas\Assets::render_inline_copy( $atlas_info['phone'], __( 'Copy phone number', 'atlas-theme' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside render_inline_copy(). ?>
 							</div>
 						</div>
 					<?php endif; ?>
@@ -119,10 +120,11 @@ $atlas_recipient     = \Atlas\Contact_Settings::filter_recipient_email( get_opti
 								<?php echo \Atlas\Icons::get( 'mail' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 								<span><?php echo esc_html__( 'Email', 'atlas-theme' ); ?></span>
 							</div>
-							<div class="atlas-info-card__body">
+							<div class="atlas-info-card__body atlas-info-card__body--copyable">
 								<a href="mailto:<?php echo esc_attr( $atlas_recipient ); ?>">
 									<?php echo esc_html( $atlas_recipient ); ?>
 								</a>
+								<?php echo \Atlas\Assets::render_inline_copy( $atlas_recipient, __( 'Copy email address', 'atlas-theme' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside render_inline_copy(). ?>
 							</div>
 						</div>
 					<?php endif; ?>
@@ -133,8 +135,9 @@ $atlas_recipient     = \Atlas\Contact_Settings::filter_recipient_email( get_opti
 								<?php echo \Atlas\Icons::get( 'map-pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 								<span><?php echo esc_html__( 'Location', 'atlas-theme' ); ?></span>
 							</div>
-							<div class="atlas-info-card__body">
-								<?php echo nl2br( esc_html( $atlas_info['address'] ) ); ?>
+							<div class="atlas-info-card__body atlas-info-card__body--copyable">
+								<span class="atlas-info-card__value"><?php echo nl2br( esc_html( $atlas_info['address'] ) ); ?></span>
+								<?php echo \Atlas\Assets::render_inline_copy( $atlas_info['address'], __( 'Copy address', 'atlas-theme' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside render_inline_copy(). ?>
 							</div>
 						</div>
 					<?php endif; ?>
