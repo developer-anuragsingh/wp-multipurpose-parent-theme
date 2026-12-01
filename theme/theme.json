@@ -182,10 +182,16 @@
           "text": "var:preset|color|white"
         },
         ":hover": {
-          "color": { "background": "var:preset|color|dark" }
+          "color": {
+            "background": "var:preset|color|dark",
+            "text": "var:preset|color|light"
+          }
         },
         ":focus": {
-          "color": { "background": "var:preset|color|dark" }
+          "color": {
+            "background": "var:preset|color|dark",
+            "text": "var:preset|color|light"
+          }
         },
         "spacing": {
           "padding": {
