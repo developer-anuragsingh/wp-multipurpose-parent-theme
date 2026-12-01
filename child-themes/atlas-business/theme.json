@@ -2,6 +2,9 @@
   "$schema": "https://schemas.wp.org/trunk/theme.json",
   "version": 3,
   "settings": {
+    "custom": {
+      "accentButtonText": "#ffffff"
+    },
     "color": {
       "palette": [
         { "slug": "primary", "color": "#0f172a", "name": "Executive Slate" },
@@ -19,7 +22,16 @@
           "text": "var:preset|color|white"
         },
         ":hover": {
-          "color": { "background": "var:preset|color|accent" }
+          "color": {
+            "background": "var:preset|color|accent",
+            "text": "var:preset|color|white"
+          }
+        },
+        ":focus": {
+          "color": {
+            "background": "var:preset|color|accent",
+            "text": "var:preset|color|white"
+          }
         },
         "border": {
           "radius": "9999px"

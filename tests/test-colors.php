@@ -115,6 +115,24 @@ class Test_Colors {
 				&& 'var:preset|color|light' === ( $theme_json['styles']['elements']['button'][':focus']['color']['text'] ?? '' ),
 		);
 
+		$biz_json       = json_decode( (string) file_get_contents( dirname( ATLAS_THEME_DIR ) . '/child-themes/atlas-business/theme.json' ), true );
+		$child_json     = json_decode( (string) file_get_contents( dirname( ATLAS_THEME_DIR ) . '/child-themes/atlas-child/theme.json' ), true );
+		$biz_palette    = array_column( $biz_json['settings']['color']['palette'] ?? array(), 'color', 'slug' );
+		$child_palette  = array_column( $child_json['settings']['color']['palette'] ?? array(), 'color', 'slug' );
+		$parent_btn_fg  = (string) ( $theme_json['settings']['custom']['accentButtonText'] ?? '' );
+		$biz_btn_fg     = (string) ( $biz_json['settings']['custom']['accentButtonText'] ?? $parent_btn_fg );
+		$child_btn_fg   = (string) ( $child_json['settings']['custom']['accentButtonText'] ?? $parent_btn_fg );
+
+		$results[] = array(
+			'name'   => 'Colours: atlas-business hover/focus keeps white text on Sapphire Blue accent, and accentButtonText passes AA across parent & child themes',
+			'passed' => 'var:preset|color|accent' === ( $biz_json['styles']['elements']['button'][':hover']['color']['background'] ?? '' )
+				&& 'var:preset|color|white' === ( $biz_json['styles']['elements']['button'][':hover']['color']['text'] ?? '' )
+				&& 'var:preset|color|white' === ( $biz_json['styles']['elements']['button'][':focus']['color']['text'] ?? '' )
+				&& self::ratio( $parent_btn_fg, $light['accent'] ) >= 4.5
+				&& self::ratio( $biz_btn_fg, $biz_palette['accent'] ?? '#000000' ) >= 4.5
+				&& self::ratio( $child_btn_fg, $child_palette['accent'] ?? '#000000' ) >= 4.5,
+		);
+
 		$results[] = array(
 			'name'   => 'Colours: links are coloured by the dark-mode aware "link" preset (not raw primary, not a per-selector override)',
 			'passed' => 'var:preset|color|link' === ( $theme_json['styles']['elements']['link']['color']['text'] ?? '' )

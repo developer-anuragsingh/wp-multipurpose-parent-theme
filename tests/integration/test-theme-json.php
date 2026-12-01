@@ -73,6 +73,8 @@ class Test_Theme_Json extends WP_UnitTestCase {
 		foreach ( array( 'surface', 'accent-text', 'link' ) as $slug ) {
 			$this->assertArrayHasKey( $slug, $palette, "Colour preset {$slug} is missing." );
 		}
-		$this->assertStringContainsString( 'var(--wp--preset--color--link)', wp_get_global_stylesheet(), 'Links are not coloured by the link preset.' );
+		$css = wp_get_global_stylesheet();
+		$this->assertStringContainsString( 'var(--wp--preset--color--link)', $css, 'Links are not coloured by the link preset.' );
+		$this->assertStringContainsString( '--wp--custom--accent-button-text: #0f172a', $css, 'Custom accentButtonText token is missing.' );
 	}
 }
