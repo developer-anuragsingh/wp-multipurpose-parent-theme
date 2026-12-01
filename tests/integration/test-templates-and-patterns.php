@@ -110,4 +110,13 @@ class Test_Templates_And_Patterns extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Sample Audit Page', $html );
 		$this->assertDoesNotMatchRegularExpression( '/<ul\b[^>]*>\s*<ul\b/i', $html );
 	}
+
+	public function test_page_contact_template_emits_exactly_one_main_landmark(): void {
+		$template = get_block_template( 'atlas-theme//page-contact', 'wp_template' );
+		$this->assertNotNull( $template );
+		$html = do_blocks( $template->content );
+
+		$this->assertSame( 1, substr_count( strtolower( $html ), '<main' ), 'page-contact should emit exactly one <main> landmark.' );
+		$this->assertStringContainsString( '<main id="atlas-main"', $html );
+	}
 }

@@ -109,6 +109,13 @@ class Test_Colors {
 		}
 
 		$results[] = array(
+			'name'   => 'Colours: button hover/focus pairs dark background with light text so dark-mode buttons stay readable',
+			'passed' => 'var:preset|color|dark' === ( $theme_json['styles']['elements']['button'][':hover']['color']['background'] ?? '' )
+				&& 'var:preset|color|light' === ( $theme_json['styles']['elements']['button'][':hover']['color']['text'] ?? '' )
+				&& 'var:preset|color|light' === ( $theme_json['styles']['elements']['button'][':focus']['color']['text'] ?? '' ),
+		);
+
+		$results[] = array(
 			'name'   => 'Colours: links are coloured by the dark-mode aware "link" preset (not raw primary, not a per-selector override)',
 			'passed' => 'var:preset|color|link' === ( $theme_json['styles']['elements']['link']['color']['text'] ?? '' )
 				&& ! str_contains( $css, 'a:where(:not(.wp-element-button))' ),

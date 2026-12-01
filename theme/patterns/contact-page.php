@@ -39,8 +39,8 @@ $atlas_shares        = \Atlas\Contact_Settings::get_share_links();
 $atlas_recipient     = \Atlas\Contact_Settings::filter_recipient_email( get_option( 'admin_email' ) );
 ?>
 
-<!-- wp:group {"tagName":"main","className":"atlas-contact-page","layout":{"type":"constrained"}} -->
-<main class="wp-block-group atlas-contact-page">
+<!-- wp:group {"tagName":"div","className":"atlas-contact-page","layout":{"type":"constrained"}} -->
+<div class="wp-block-group atlas-contact-page">
 
 	<!-- wp:group {"tagName":"header","align":"wide","style":{"spacing":{"blockGap":"var:preset|spacing|20"}}} -->
 	<header class="wp-block-group alignwide">
@@ -229,5 +229,5 @@ $atlas_recipient     = \Atlas\Contact_Settings::filter_recipient_email( get_opti
 		<!-- /wp:group -->
 	<?php endif; ?>
 
-</main>
+</div>
 <!-- /wp:group -->
