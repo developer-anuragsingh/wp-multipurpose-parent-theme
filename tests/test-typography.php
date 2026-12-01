@@ -198,12 +198,18 @@ class Test_Typography {
 		}
 
 		// --- Form fields: iOS Safari zooms the page on focus under 16px. ---
-		$css = (string) file_get_contents( ATLAS_THEME_DIR . '/src/css/contact-form.css' );
+		$css         = (string) file_get_contents( ATLAS_THEME_DIR . '/src/css/contact-form.css' );
+		$ui_css      = (string) file_get_contents( ATLAS_THEME_DIR . '/src/css/ui-states.css' );
+		$inter_css   = (string) file_get_contents( ATLAS_THEME_DIR . '/assets/css/interactivity.css' );
 		preg_match( '/\.atlas-contact-form__input,\s*\.atlas-contact-form__textarea\s*\{(.*?)\}/s', $css, $block );
 
 		$results[] = array(
-			'name'   => 'Forms: contact fields are at least 16px so iOS Safari does not zoom the page on focus',
-			'passed' => isset( $block[1] ) && 1 === preg_match( '/font-size:\s*1rem\s*;/', $block[1] ),
+			'name'   => 'Forms: contact, comment, search, and UI-state fields are at least 16px (no iOS zoom) and dark-mode aware',
+			'passed' => isset( $block[1] ) && 1 === preg_match( '/font-size:\s*1rem\s*;/', $block[1] )
+				&& str_contains( $ui_css, 'font-size: max(1rem, var(--wp--preset--font-size--medium));' )
+				&& str_contains( $ui_css, 'background-color: var(--wp--preset--color--surface);' )
+				&& str_contains( $inter_css, '.wp-block-post-comments-form :where(' )
+				&& str_contains( $inter_css, 'font-size: max(1rem, 1em);' ),
 		);
 
 		// --- Footer & header shell: 100svh/100dvh flex column, header symmetry, single landmark, mobile nav. ---

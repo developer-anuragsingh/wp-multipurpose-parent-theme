@@ -299,9 +299,32 @@ footer.wp-block-template-part .wp-block-navigation-item__content {
 	color: #0f172a;
 }
 
-/* Prevent iOS Safari auto-zoom (<16px) and style core/search uniformly. */
-.wp-block-search__input {
+/* Prevent iOS Safari auto-zoom (<16px) on search, comment, and form inputs. */
+.wp-site-blocks :where(
+	input:not(
+		[type="submit"],
+		[type="button"],
+		[type="reset"],
+		[type="checkbox"],
+		[type="radio"],
+		[type="hidden"],
+		[type="file"],
+		[type="range"]
+	),
+	textarea,
+	select
+) {
 	font-size: max(1rem, 1em);
+}
+
+/* Uniform surface, border, and focus-ring for search and comment fields. */
+.wp-block-search__input,
+.wp-block-post-comments-form :where(
+	input:not([type="submit"], [type="checkbox"], [type="radio"]),
+	textarea,
+	select
+) {
+	max-width: 100%;
 	padding: 0.5rem 0.75rem;
 	border: 1px solid var(--wp--preset--color--border);
 	border-radius: 0.375rem;
@@ -309,7 +332,12 @@ footer.wp-block-template-part .wp-block-navigation-item__content {
 	color: var(--wp--preset--color--dark);
 }
 
-.wp-block-search__input:focus-visible {
+.wp-block-search__input:focus-visible,
+.wp-block-post-comments-form :where(
+	input:not([type="submit"], [type="checkbox"], [type="radio"]),
+	textarea,
+	select
+):focus-visible {
 	outline: 2px solid var(--wp--preset--color--primary);
 	outline-offset: 2px;
 }
