@@ -206,12 +206,20 @@ class Test_Typography {
 			'passed' => isset( $block[1] ) && 1 === preg_match( '/font-size:\s*1rem\s*;/', $block[1] ),
 		);
 
-		// --- Footer: sticky-at-bottom flex shell, single landmark, mobile-visible nav. ---
+		// --- Footer & header shell: 100svh/100dvh flex column, header symmetry, single landmark, mobile nav. ---
 		$interactivity_css = (string) file_get_contents( ATLAS_THEME_DIR . '/assets/css/interactivity.css' );
 		$results[]         = array(
-			'name'   => 'Layout: .wp-site-blocks uses a 100dvh flex column and pushes the footer to the bottom',
-			'passed' => 1 === preg_match( '/\.wp-site-blocks\s*\{[^}]*min-height:\s*calc\(100dvh\s*-\s*var\(--wp-admin--admin-bar--height,\s*0px\)\)[^}]*display:\s*flex;\s*flex-direction:\s*column/s', $interactivity_css )
+			'name'   => 'Layout: .wp-site-blocks uses a 100svh/100dvh flex column (no 100vh) and pushes the footer to the bottom',
+			'passed' => 1 === preg_match( '/\.wp-site-blocks\s*\{[^}]*min-height:\s*100svh;[^}]*min-height:\s*calc\(100dvh\s*-\s*var\(--wp-admin--admin-bar--height,\s*0px\)\)[^}]*display:\s*flex;\s*flex-direction:\s*column/s', $interactivity_css )
+				&& 0 === preg_match( '/\.wp-site-blocks\s*\{[^}]*min-height:\s*100vh;/s', $interactivity_css )
 				&& 1 === preg_match( '/\.wp-site-blocks\s*>\s*footer\.wp-block-template-part\s*\{[^}]*margin-block-start:\s*auto;/s', $interactivity_css ),
+		);
+
+		$results[] = array(
+			'name'   => 'Layout: header has symmetric border-bottom (guarded for child themes), safe-area top inset, and valid .atlas-lang-switcher rule',
+			'passed' => 1 === preg_match( '/\.wp-site-blocks\s*>\s*header\.wp-block-template-part\s*\{[^}]*padding-block-start:\s*env\(safe-area-inset-top,\s*0\);/s', $interactivity_css )
+				&& 1 === preg_match( '/\.wp-site-blocks\s*>\s*header\.wp-block-template-part:not\(:has\(>\s*\[style\*="border-bottom"\]\)\)\s*\{[^}]*border-bottom:\s*1px solid var\(--wp--preset--color--border\);/s', $interactivity_css )
+				&& 1 === preg_match( '/^\s*\.atlas-lang-switcher\s*\{/m', $interactivity_css ),
 		);
 
 		$footer_html         = (string) file_get_contents( ATLAS_THEME_DIR . '/parts/footer.html' );

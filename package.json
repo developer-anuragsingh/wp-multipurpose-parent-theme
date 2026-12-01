@@ -28,7 +28,7 @@
   "lint-staged": {
     "theme/**/*.php": "vendor/bin/phpcs --standard=.phpcs.xml.dist",
     "theme/src/js/**/*.{js,jsx,ts,tsx}": "wp-scripts lint-js",
-    "theme/src/css/**/*.css": "wp-scripts lint-style"
+    "theme/{src,assets}/css/**/*.css": "wp-scripts lint-style"
   },
   "browserslist": [
     "last 2 Chrome versions",
