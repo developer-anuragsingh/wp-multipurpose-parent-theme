@@ -119,4 +119,14 @@ class Test_Templates_And_Patterns extends WP_UnitTestCase {
 		$this->assertSame( 1, substr_count( strtolower( $html ), '<main' ), 'page-contact should emit exactly one <main> landmark.' );
 		$this->assertStringContainsString( '<main id="atlas-main"', $html );
 	}
+
+	public function test_code_and_preformatted_blocks_get_copy_controls(): void {
+		$code_html = do_blocks( '<!-- wp:code --><pre class="wp-block-code"><code>const x = 1;</code></pre><!-- /wp:code -->' );
+		$pre_html  = do_blocks( '<!-- wp:preformatted --><pre class="wp-block-preformatted">line 1</pre><!-- /wp:preformatted -->' );
+
+		$this->assertStringContainsString( 'class="atlas-code-block"', $code_html );
+		$this->assertStringContainsString( 'atlas-copy--corner', $code_html );
+		$this->assertStringContainsString( 'class="atlas-code-block"', $pre_html );
+		$this->assertStringContainsString( 'data-wp-interactive="atlas/copy"', $pre_html );
+	}
 }

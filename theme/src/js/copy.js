@@ -80,6 +80,18 @@ const { state } = store( 'atlas/copy', {
 
 			let text = context.text;
 			if ( ! text ) {
+				const codeBlock = ref.closest( '.atlas-code-block' );
+				if ( codeBlock ) {
+					const codeEl = codeBlock.querySelector(
+						'pre code, pre.wp-block-code, pre.wp-block-preformatted, pre'
+					);
+					if ( codeEl ) {
+						// Preserve internal indentation and line breaks; trim only outer newlines.
+						text = codeEl.textContent.replace( /^\n+|\n+$/g, '' );
+					}
+				}
+			}
+			if ( ! text ) {
 				const quote = ref.closest( '.wp-block-quote' );
 				if ( quote ) {
 					// Clone the quote and strip the injected copy controls so

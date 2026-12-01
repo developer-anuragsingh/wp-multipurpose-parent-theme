@@ -48,6 +48,20 @@ class Test_Assets {
 				&& ! empty( $atlas_test_enqueued_modules[ Atlas\Assets::HANDLE_COPY ] ),
 		);
 
+		$atlas_test_enqueued_modules = array();
+		$raw_code                    = '<pre class="wp-block-code"><code>echo "hi";</code></pre>';
+		$wrapped_code                = Atlas\Assets::render_code_copy_controls( $raw_code, array( 'blockName' => 'core/code' ) );
+		$empty_code                  = '<pre class="wp-block-code"><code>   </code></pre>';
+
+		$results[] = array(
+			'name'   => 'Assets: render_code_copy_controls wraps non-empty code blocks with corner copy control and enqueues module',
+			'passed' => str_contains( $wrapped_code, '<div class="atlas-code-block">' )
+				&& str_contains( $wrapped_code, 'atlas-copy--corner' )
+				&& str_contains( $wrapped_code, 'aria-label="Copy code"' )
+				&& $empty_code === Atlas\Assets::render_code_copy_controls( $empty_code, array( 'blockName' => 'core/code' ) )
+				&& ! empty( $atlas_test_enqueued_modules[ Atlas\Assets::HANDLE_COPY ] ),
+		);
+
 		$script = Atlas\Assets::theme_mode_script();
 
 		$results[] = array(
