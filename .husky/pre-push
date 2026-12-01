@@ -27,6 +27,8 @@ fi
 
 npm run lint:css
 npm run lint:js
+npm run validate:theme-json
 npm test
 composer lint
+composer analyse
 composer test

@@ -31,5 +31,13 @@
   "stylelint.validate": ["css"],
   "[css]": {
     "editor.defaultFormatter": "stylelint.vscode-stylelint"
-  }
+  },
+
+  // WordPress theme.json v3 schema validation.
+  "json.schemas": [
+    {
+      "fileMatch": ["/theme/theme.json", "/theme/styles/*.json", "/child-themes/*/theme.json"],
+      "url": "https://schemas.wp.org/trunk/theme.json"
+    }
+  ]
 }

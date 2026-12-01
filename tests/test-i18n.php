@@ -147,6 +147,22 @@ class Test_I18n {
 			'name'   => 'I18n sets the locale cookie for a new or changed value, not when the browser already has it',
 			'passed' => true === $needs_new && false === $needs_same && true === $needs_change,
 		);
+
+		// Test 11: No raw wp:html blocks in .html parts or templates (cannot run gettext).
+		$raw_html_files = array();
+		foreach ( array( 'parts', 'templates' ) as $dir ) {
+			foreach ( glob( ATLAS_THEME_DIR . '/' . $dir . '/*.html' ) ?: array() as $html_file ) {
+				if ( str_contains( (string) file_get_contents( $html_file ), '<!-- wp:html -->' ) ) {
+					$raw_html_files[] = $dir . '/' . basename( $html_file );
+				}
+			}
+		}
+		$results[] = array(
+			'name'   => 'I18n no .html template or part contains raw <!-- wp:html --> blocks (use PHP patterns for translatable UI)'
+				. ( $raw_html_files ? ' (found: ' . implode( ', ', $raw_html_files ) . ')' : '' ),
+			'passed' => array() === $raw_html_files,
+		);
+
 		return $results;
 	}
 }

@@ -26,11 +26,34 @@ class Test_Fixtures {
 		return trim( (string) preg_replace( '/\s+/', ' ', $m[0] ) );
 	}
 
+	/**
+	 * Expand <!-- wp:pattern {"slug":"atlas/..."} /--> references in an HTML part.
+	 *
+	 * @param string $html Template part HTML.
+	 * @return string Rendered HTML with pattern PHP included.
+	 */
+	private static function expand_patterns( string $html ): string {
+		return (string) preg_replace_callback(
+			'/<!-- wp:pattern \{"slug":"atlas\/([a-z0-9-]+)"\} \/-->/',
+			static function ( array $match ): string {
+				$pattern_file = ATLAS_THEME_DIR . '/patterns/' . $match[1] . '.php';
+				if ( ! is_file( $pattern_file ) ) {
+					return $match[0];
+				}
+				ob_start();
+				include $pattern_file;
+				return (string) ob_get_clean();
+			},
+			$html
+		);
+	}
+
 	public static function run(): array {
 		$results = array();
 
-		$header  = (string) file_get_contents( ATLAS_THEME_DIR . '/parts/header.html' );
-		$harness = (string) file_get_contents( dirname( ATLAS_THEME_DIR ) . '/tests/e2e/fixtures/interactive-harness.html' );
+		$header_raw = (string) file_get_contents( ATLAS_THEME_DIR . '/parts/header.html' );
+		$header     = self::expand_patterns( $header_raw );
+		$harness    = (string) file_get_contents( dirname( ATLAS_THEME_DIR ) . '/tests/e2e/fixtures/interactive-harness.html' );
 
 		foreach ( array(
 			'atlas-nav'           => 'drawer root',
@@ -67,17 +90,17 @@ class Test_Fixtures {
 		);
 
 		// --- The notifications part exists once per page and is not a flex child. ---
-		$footer = (string) file_get_contents( ATLAS_THEME_DIR . '/parts/footer.html' );
+		$footer  = (string) file_get_contents( ATLAS_THEME_DIR . '/parts/footer.html' );
 		$landing = (string) file_get_contents( ATLAS_THEME_DIR . '/parts/footer-landing.html' );
 		$tag     = '<!-- wp:template-part {"slug":"notifications"} /-->';
 
 		$results[] = array(
 			'name'   => 'Header: the notifications part is included exactly once on a page (header only), so its ids and live regions are not duplicated',
-			'passed' => 1 === substr_count( $header, $tag ) && 0 === substr_count( $footer, $tag ) && 0 === substr_count( $landing, $tag ),
+			'passed' => 1 === substr_count( $header_raw, $tag ) && 0 === substr_count( $footer, $tag ) && 0 === substr_count( $landing, $tag ),
 		);
 
-		$tag_pos   = strpos( $header, $tag );
-		$group_pos = strpos( $header, '<!-- wp:group' );
+		$tag_pos   = strpos( $header_raw, $tag );
+		$group_pos = strpos( $header_raw, '<!-- wp:group' );
 
 		$results[] = array(
 			'name'   => 'Header: the notifications part sits before the flex group, never inside it (an empty flex child adds a gap and shifts the title)',

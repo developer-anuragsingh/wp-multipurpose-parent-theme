@@ -66,7 +66,7 @@ Convention anchor: the work mirrors the existing `Atlas\Assets` concern (`theme/
 
 - [x] 4. Phase 1 — Pattern registration and smoke checks
   - [x] 4.1 Create `Atlas\UI_States` skeleton with pattern registration
-    - Create `theme/inc/class-ui-states.php` (`namespace Atlas`) resolved by the existing autoloader, mirroring `Atlas\Assets`
+    - Create `theme/inc/core/class-ui-states.php` (`namespace Atlas`) resolved by the existing autoloader, mirroring `Atlas\Assets`
     - Add `init()` hooking `init` to `register_block_patterns()`: register the `atlas` block pattern category and both patterns from `theme/patterns/` (slugs `atlas/archive-empty-state`, `atlas/search-no-results`)
     - Add `Atlas\UI_States::init();` to `theme/functions.php` after `Atlas\Assets::init();`
     - _Requirements: 1.1, 2.1_
@@ -103,8 +103,8 @@ Convention anchor: the work mirrors the existing `Atlas\Assets` concern (`theme/
     - All strings use `atlas-theme`; controls progressively enhanced (present but inert without JS)
     - _Requirements: 5.1, 5.5, 6.4, 9.4, 10.2_
 
-  - [x] 8.2 Wire the notifications part into header, footer, and theme.json
-    - Add `<!-- wp:template-part {"slug":"notifications"} /-->` to `theme/parts/header.html` and `theme/parts/footer.html`
+  - [x] 8.2 Wire the notifications part into header and theme.json
+    - Add `<!-- wp:template-part {"slug":"notifications"} /-->` to `theme/parts/header.html` before the flex group (never duplicate into `footer.html`)
     - Add the `{ "name": "notifications", "title": "Notifications", "area": "uncategorized" }` entry to `theme.json` `templateParts`
     - _Requirements: 5.1, 10.2_
 

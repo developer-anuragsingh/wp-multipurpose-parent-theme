@@ -72,19 +72,18 @@ enforces the gates on push, but local checks won't fire. (See
 
 ---
 
-## 4. IDE Setup (format-on-save)
+## 4. IDE Setup (Antigravity, VS Code, Kiro)
 
-The repo ships team-shared VS Code / Kiro settings in `.vscode/` (`settings.json`,
-`extensions.json`). When you open the workspace, the editor prompts to install the
-**recommended extensions** — install them to enable format-on-save:
+The repo ships team-shared editor and AI agent configurations:
 
-- **PHP Sniffer** (`wongjn.php-sniffer`) — runs `phpcbf` against `.phpcs.xml.dist` on save.
-- **ESLint** (`dbaeumer.vscode-eslint`) — JS auto-fix on save.
-- **Stylelint** (`stylelint.vscode-stylelint`) — CSS auto-fix on save.
-- **Intelephense**, **EditorConfig** — PHP intelligence and consistent whitespace.
+- **Antigravity IDE** (`AGENTS.md`, `.agents/skills/`, `.agents/hooks.json`) — always-on project rules, domain skills (security/privacy, FSE/Interactivity, UI/UX QA, release/DevOps), and lifecycle hooks (`PreToolUse` safety guards + `PostToolUse` PHPCS/ESLint/Stylelint/JSON checks).
+- **VS Code / Editor** (`.vscode/settings.json`, `.vscode/extensions.json`, `.editorconfig`) — format-on-save and JSON schema validation for `theme.json`. Install the recommended extensions when prompted:
+  - **PHP Sniffer** (`wongjn.php-sniffer`) — runs `phpcbf` against `.phpcs.xml.dist` on save.
+  - **ESLint** (`dbaeumer.vscode-eslint`) — JS auto-fix on save.
+  - **Stylelint** (`stylelint.vscode-stylelint`) — CSS auto-fix on save.
+  - **Intelephense**, **EditorConfig** — PHP intelligence and consistent whitespace.
 
-Without these extensions the settings do nothing — format-on-save needs the extension to
-exist. The command-line gates (below) and CI still work regardless.
+Without these extensions editor format-on-save does nothing. The command-line gates (below), Antigravity hooks, and CI still work regardless.
 
 ---
 
@@ -175,9 +174,9 @@ the commands above are the explicit/CI-equivalent runs.
 Four layers, from fastest/local to authoritative:
 
 1. **Format-on-save** (IDE) — auto-fixes as you save. Needs the recommended extensions.
-2. **Kiro hooks** (`.kiro/hooks/`) — lint-on-save + a security/privacy checklist reminder. Kiro users only.
-3. **Pre-commit** (husky + lint-staged) — lints staged files and secret-scans on `git commit`. Every dev, after `npm install`.
-4. **CI** (`.github/workflows/ci.yml`) — PHPCS, JS/CSS lint, gitleaks on every push/PR. The authoritative Definition-of-Done gate; runs for everyone regardless of local setup.
+2. **Agent lifecycle hooks** (`.agents/hooks.json` for Antigravity, `.kiro/hooks/` for Kiro) — safety guards before tool calls + lint/validation after edits.
+3. **Pre-commit & Pre-push** (husky + lint-staged) — lints staged files and secret-scans on `git commit`; runs full linters, PHPStan, and unit tests on `git push`. Every dev, after `npm install`.
+4. **CI** (`.github/workflows/ci.yml`) — PHPCS, PHPStan, JS/CSS lint, gitleaks, CodeQL, Playwright/axe, Lighthouse, and release packaging on every push/PR. The authoritative Definition-of-Done gate; runs for everyone regardless of local setup.
 
 **Never bypass the gates** (`--no-verify`, skipping CI). See
 `docs/07-performance-and-qa/05-coding-standards.md` §9. A change that would break CI is not done.

@@ -663,3 +663,51 @@ msgstr "Google Maps में खोलें"
 #: theme/inc/forms/class-contact-settings.php
 msgid "(opens in a new tab)"
 msgstr "(नए टैब में खुलता है)"
+
+#: theme/patterns/skip-link.php:18
+msgid "Skip to content"
+msgstr "मुख्य सामग्री पर जाएँ"
+
+#: theme/patterns/header-navigation.php:17
+msgid "Toggle navigation menu"
+msgstr "नेविगेशन मेनू टॉगल करें"
+
+#: theme/patterns/header-navigation.php:18
+msgid "Close menu"
+msgstr "मेनू बंद करें"
+
+#: theme/patterns/header-navigation.php:27
+msgid "Primary navigation"
+msgstr "प्राथमिक नेविगेशन"
+
+#: theme/patterns/header-actions.php:17
+msgid "Toggle colour theme"
+msgstr "रंग थीम बदलें"
+
+#: theme/patterns/notifications.php:27
+msgid "Connection status"
+msgstr "कनेक्शन स्थिति"
+
+#: theme/patterns/notifications.php:28
+msgid "You are offline. Some actions may not work until your connection is restored."
+msgstr "आप ऑफ़लाइन हैं। कनेक्शन बहाल होने तक कुछ क्रियाएँ काम नहीं कर सकतीं।"
+
+#: theme/patterns/notifications.php:29
+msgid "Retry"
+msgstr "पुनः प्रयास करें"
+
+#: theme/patterns/notifications.php:33
+msgid "Notifications"
+msgstr "सूचनाएँ"
+
+#: theme/patterns/notifications.php:39
+msgid "Session expired"
+msgstr "सत्र समाप्त हो गया"
+
+#: theme/patterns/notifications.php:40
+msgid "Your session has expired. Please sign in again to continue where you left off."
+msgstr "आपका सत्र समाप्त हो गया है। जहाँ से आपने छोड़ा था वहाँ से जारी रखने के लिए कृपया पुनः साइन इन करें।"
+
+#: theme/patterns/notifications.php:41
+msgid "Sign in again"
+msgstr "पुनः साइन इन करें"
