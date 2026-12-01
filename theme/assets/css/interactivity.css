@@ -382,13 +382,45 @@ footer.wp-block-template-part .wp-block-navigation-item__content {
  * Copy-to-clipboard.
  * ------------------------------------------------------------------------- */
 
-/* Copy controls wrapper: sits just inside the quote; keep it tight to the
- * quote content by collapsing the gap the quote's last child contributes. */
+/* Copy controls wrapper:
+ * - On copyable quotes with injected controls, align <cite> (left) and
+ *   .atlas-copy (right) on one compact footer row.
+ * - Inline copy (.atlas-copy--inline) sits beside short text/links. */
+.wp-block-quote.is-style-atlas-copyable:has(> .atlas-copy) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	column-gap: 0.75rem;
+}
+
+.is-style-atlas-copyable:has(> .atlas-copy) > :not(cite, .atlas-copy) {
+	grid-column: 1 / -1;
+}
+
+.wp-block-quote.is-style-atlas-copyable:has(> .atlas-copy) > cite {
+	grid-column: 1;
+	margin-block-end: 0;
+}
+
+.wp-block-quote.is-style-atlas-copyable:has(> .atlas-copy) > .atlas-copy {
+	grid-column: 2;
+	justify-self: end;
+	margin-block-start: 0;
+}
+
 .atlas-copy {
 	margin-block-start: 0.25rem;
 }
 
+.atlas-copy--inline {
+	display: inline-flex;
+	align-items: center;
+	vertical-align: middle;
+	margin-block-start: 0;
+}
+
 .atlas-copy__button {
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -396,11 +428,29 @@ footer.wp-block-template-part .wp-block-navigation-item__content {
 	min-block-size: 2rem;
 	margin-block-start: 0;
 	padding: 0.375rem;
-	border: 1px solid currentcolor;
-	border-radius: 0.5rem;
+	border: 1px solid transparent;
+	border-radius: 0.375rem;
 	background: transparent;
-	color: inherit;
+	color: var(--wp--preset--color--muted, currentcolor);
 	cursor: pointer;
+	transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.atlas-copy--inline .atlas-copy__button {
+	min-inline-size: 1.75rem;
+	min-block-size: 1.75rem;
+	padding: 0.25rem;
+}
+
+.atlas-copy--inline .atlas-icon {
+	inline-size: 1em;
+	block-size: 1em;
+}
+
+.atlas-copy__button:hover {
+	background: rgb(127 127 127 / 14%);
+	border-color: var(--wp--preset--color--border, rgb(127 127 127 / 25%));
+	color: inherit;
 }
 
 /* Comfortable touch size on coarse pointers. */
@@ -435,6 +485,9 @@ footer.wp-block-template-part .wp-block-navigation-item__content {
 }
 
 .atlas-copy__button:focus-visible {
+	background: rgb(127 127 127 / 14%);
+	border-color: var(--wp--preset--color--border, rgb(127 127 127 / 25%));
+	color: inherit;
 	outline: 2px solid var(--wp--preset--color--primary);
 	outline-offset: 2px;
 }
@@ -442,7 +495,8 @@ footer.wp-block-template-part .wp-block-navigation-item__content {
 
 /* Copied state: clear visual confirmation so the user knows it worked and
  * does not click again. Uses preset colours; not colour-alone (the icon also
- * changes from copy to a checkmark, and the status region announces it). */
+ * changes from copy to a checkmark, a floating tooltip confirms, and the
+ * live status region announces it). */
 .atlas-copy__button.is-copied {
 	border-color: var(--wp--preset--color--primary);
 	background: var(--wp--preset--color--primary);
@@ -450,8 +504,21 @@ footer.wp-block-template-part .wp-block-navigation-item__content {
 	cursor: default;
 }
 
-.atlas-copy__button {
-	transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+.atlas-copy__button.is-copied[data-copied-label]::after {
+	content: attr(data-copied-label);
+	position: absolute;
+	inset-block-end: calc(100% + 0.375rem);
+	inset-inline-end: 0;
+	padding: 0.1875rem 0.4375rem;
+	border-radius: 0.25rem;
+	background: var(--wp--preset--color--dark);
+	color: var(--wp--preset--color--light);
+	font-size: 0.75rem;
+	font-weight: 500;
+	line-height: 1.2;
+	white-space: nowrap;
+	pointer-events: none;
+	z-index: 10;
 }
 
 /* Visually hidden but screen-reader-available live region. */

@@ -36,6 +36,18 @@ class Test_Assets {
 			'passed' => 1 === preg_match( "/data-wp-context='[^']*'/", $copyable ) && ! str_contains( $copyable, 'data-wp-context="' ),
 		);
 
+		$atlas_test_enqueued_modules = array();
+		$inline_copy                 = Atlas\Assets::render_inline_copy( 'hello@example.com', 'Copy email address' );
+
+		$results[] = array(
+			'name'   => 'Assets: render_inline_copy emits inline copy span with text context, aria-label and enqueues module',
+			'passed' => str_contains( $inline_copy, 'class="atlas-copy atlas-copy--inline"' )
+				&& str_contains( $inline_copy, 'aria-label="Copy email address"' )
+				&& str_contains( $inline_copy, 'hello@example.com' )
+				&& '' === Atlas\Assets::render_inline_copy( '   ', 'Copy empty' )
+				&& ! empty( $atlas_test_enqueued_modules[ Atlas\Assets::HANDLE_COPY ] ),
+		);
+
 		$script = Atlas\Assets::theme_mode_script();
 
 		$results[] = array(
