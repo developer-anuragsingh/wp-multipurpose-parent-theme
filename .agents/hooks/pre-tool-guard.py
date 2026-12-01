@@ -21,6 +21,13 @@ FORBIDDEN_JS_IMPORTS = re.compile(
     re.IGNORECASE,
 )
 
+URL_SUBSTRING_CHECK = re.compile(
+    r"""(?:\burl\b|\$schema|\bhref\b|\bredirect|\borigin\b|\bendpoint\b).*"""
+    r"""\.(?:includes|indexOf)\(\s*['"][^'"]*(?:://|\.)[^'"]+['"]\)"""
+    r"""|\.(?:includes|indexOf)\(\s*['"](?:https?://|[a-z0-9-]+\.(?:com|org|net|io|dev|gov|edu|co|uk|in)\b)""",
+    re.IGNORECASE,
+)
+
 
 def emit(decision: str, reason: str = "") -> None:
     payload = {"decision": decision}
@@ -82,11 +89,17 @@ def check_file_edit(args: dict) -> None:
             )
             return
 
-    if rel_posix.startswith("theme/src/js/") and rel_posix.endswith(".js"):
-        if FORBIDDEN_JS_IMPORTS.search(content):
+    if rel_posix.endswith((".js", ".mjs", ".cjs")):
+        if rel_posix.startswith("theme/src/js/") and FORBIDDEN_JS_IMPORTS.search(content):
             emit(
                 "deny",
                 "Architecture block: Zero-KB JS baseline forbids jQuery/React/Vue/Zod/Yup (AGENTS.md §3).",
+            )
+            return
+        if URL_SUBSTRING_CHECK.search(content):
+            emit(
+                "ask",
+                "Security check (CodeQL): avoid substring matching (.includes/.indexOf) on URLs or hosts. Parse with new URL() and check exact protocol/hostname (AGENTS.md §2).",
             )
             return
 

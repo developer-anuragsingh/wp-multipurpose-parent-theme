@@ -15,6 +15,7 @@ The shippable theme lives in `theme/`. Child themes live in `child-themes/`. Aut
 - **REST & Interactivity Endpoints:** Every `register_rest_route()` MUST declare an explicit `permission_callback` (never `__return_true` for non-public operations) and validate/sanitize every parameter via its `args` schema.
 - **Database & WP Studio:** Use WordPress core APIs or Block Bindings first; any unavoidable `$wpdb` query with dynamic values MUST use `$wpdb->prepare()`. Local WordPress Studio runs SQLite (dev-only shim); all shipped SQL must be valid on production MySQL/MariaDB — warn explicitly on engine differences.
 - **Data Governance:** Minimize PII; never hardcode or expose secrets to client JS/Interactivity state/`theme.json`; never touch raw cardholder data (delegate to WooCommerce/PCI gateway); never log PII or stack traces (`WP_DEBUG_DISPLAY` off in production); consent-gate non-essential collection and third-party embeds; validate uploads via `wp_handle_upload()`.
+- **URL & Host Validation (CodeQL-safe):** Never validate URLs, domains, or `$schema` links via substring checks (`includes()`, `indexOf()`, `startsWith()`, `str_contains()`); always parse with `new URL()` (JS) or `wp_parse_url()` (PHP) and verify exact `protocol`/`scheme`, `hostname`/`host`, and path.
 
 ## 3. Frontend, Performance & UX
 - **Zero-KB JS Baseline:** Use the native WordPress Interactivity API (`@wordpress/interactivity`) only. Do NOT add jQuery, React, Vue, Zod, Yup, or Bootstrap.
