@@ -288,7 +288,8 @@ test.describe( 'Sticky-at-bottom footer stays anchored without overlapping conte
 			expect( shortBox.footerTop ).toBeGreaterThanOrEqual(
 				shortBox.mainBottom
 			);
-			expect( shortBox.footerBottom ).toBe( shortBox.vh );
+			// Allow ±1 px for sub-pixel rounding differences across browsers / Android WebViews.
+			expect( Math.abs( shortBox.footerBottom - shortBox.vh ) ).toBeLessThanOrEqual( 1 );
 
 			// Expand <main> beyond the viewport height: footer must flow below, not float over <main>.
 			await page.evaluate( () => {

@@ -245,14 +245,22 @@
  * Keeps the footer anchored to the bottom of the viewport on short pages
  * (404, empty search, maintenance) while flowing naturally below long pages.
  * Uses 100dvh so mobile browser chrome does not hide the footer below the
- * fold, subtracts WP's admin bar height when logged in, and adds safe-area
- * padding for notched mobile devices.
+ * fold. svh (stable viewport) is the middle-ground fallback for iOS 15.4+
+ * which avoids the classic 100vh browser-chrome overlap bug on iPhone.
  * ------------------------------------------------------------------------- */
 .wp-site-blocks {
-	min-height: 100vh;
+	min-height: 100svh;
 	min-height: calc(100dvh - var(--wp-admin--admin-bar--height, 0px));
 	display: flex;
 	flex-direction: column;
+}
+
+.wp-site-blocks > header.wp-block-template-part {
+	padding-block-start: env(safe-area-inset-top, 0);
+}
+
+.wp-site-blocks > header.wp-block-template-part:not(:has(> [style*="border-bottom"])) {
+	border-bottom: 1px solid var(--wp--preset--color--border);
 }
 
 .wp-site-blocks > footer.wp-block-template-part {
