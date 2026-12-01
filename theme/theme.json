@@ -4,6 +4,9 @@
   "settings": {
     "appearanceTools": true,
     "useRootPaddingAwareAlignments": true,
+    "custom": {
+      "accentButtonText": "#0f172a"
+    },
     "layout": {
       "contentSize": "840px",
       "wideSize": "1280px"

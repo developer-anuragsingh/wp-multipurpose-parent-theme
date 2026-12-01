@@ -292,11 +292,11 @@ footer.wp-block-template-part .wp-block-navigation-item__content {
 	text-decoration-thickness: 2px;
 }
 
-/* Accent-filled buttons need dark navy text (#0f172a) in both light and dark
- * mode so normal-size button text satisfies WCAG AA (>= 6.3:1 on #f97316). */
+/* Accent-filled buttons read --wp--custom--accent-button-text (dark navy
+ * #0f172a for parent orange #f97316, overridable via child theme.json). */
 .wp-element-button.has-accent-background-color:not(.has-text-color),
 .wp-block-button__link.has-accent-background-color:not(.has-text-color) {
-	color: #0f172a;
+	color: var(--wp--custom--accent-button-text, #0f172a);
 }
 
 /* Prevent iOS Safari auto-zoom (<16px) on search, comment, and form inputs. */
