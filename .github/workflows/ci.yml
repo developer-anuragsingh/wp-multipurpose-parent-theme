@@ -2,6 +2,8 @@ name: CI
 
 "on":
   push:
+    branches:
+      - main
   pull_request:
 
 # Least privilege: jobs only read the repository unless a job asks for more.

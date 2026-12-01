@@ -1,0 +1,32 @@
+#!/usr/bin/env sh
+# Guardrails before pushing to origin:
+# 1) Block pushing to a branch name whose PR was already merged.
+# 2) Warn when the branch is behind origin/main (merge-conflict prevention).
+# 3) Run fast linters and unit tests locally so CI breakage is caught early.
+
+BRANCH="$(git symbolic-ref --short HEAD 2>/dev/null || true)"
+
+if [ -n "$BRANCH" ] && [ "$BRANCH" != "main" ]; then
+	if command -v gh >/dev/null 2>&1; then
+		MERGED_COUNT="$(gh pr list --state merged --head "$BRANCH" --json number --jq 'length' 2>/dev/null || echo 0)"
+		if [ "$MERGED_COUNT" -gt 0 ] 2>/dev/null; then
+			echo "Error: Branch '$BRANCH' already has a merged PR on GitHub." >&2
+			echo "Create a fresh branch from main instead of pushing to '$BRANCH':" >&2
+			echo "  git checkout main && git pull --prune && git checkout -b <new-branch>" >&2
+			exit 1
+		fi
+	fi
+
+	if git fetch --quiet origin main 2>/dev/null; then
+		BEHIND="$(git rev-list --count HEAD..origin/main 2>/dev/null || echo 0)"
+		if [ "$BEHIND" -gt 0 ] 2>/dev/null; then
+			echo "Warning: '$BRANCH' is $BEHIND commit(s) behind origin/main. Consider rebasing/merging main before opening or updating a PR." >&2
+		fi
+	fi
+fi
+
+npm run lint:css
+npm run lint:js
+npm test
+composer lint
+composer test
