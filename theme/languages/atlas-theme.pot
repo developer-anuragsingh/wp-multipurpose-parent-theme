@@ -630,3 +630,51 @@ msgstr ""
 #: theme/inc/forms/class-contact-settings.php
 msgid "(opens in a new tab)"
 msgstr ""
+
+#: theme/patterns/skip-link.php:18
+msgid "Skip to content"
+msgstr ""
+
+#: theme/patterns/header-navigation.php:17
+msgid "Toggle navigation menu"
+msgstr ""
+
+#: theme/patterns/header-navigation.php:18
+msgid "Close menu"
+msgstr ""
+
+#: theme/patterns/header-navigation.php:27
+msgid "Primary navigation"
+msgstr ""
+
+#: theme/patterns/header-actions.php:17
+msgid "Toggle colour theme"
+msgstr ""
+
+#: theme/patterns/notifications.php:27
+msgid "Connection status"
+msgstr ""
+
+#: theme/patterns/notifications.php:28
+msgid "You are offline. Some actions may not work until your connection is restored."
+msgstr ""
+
+#: theme/patterns/notifications.php:29
+msgid "Retry"
+msgstr ""
+
+#: theme/patterns/notifications.php:33
+msgid "Notifications"
+msgstr ""
+
+#: theme/patterns/notifications.php:39
+msgid "Session expired"
+msgstr ""
+
+#: theme/patterns/notifications.php:40
+msgid "Your session has expired. Please sign in again to continue where you left off."
+msgstr ""
+
+#: theme/patterns/notifications.php:41
+msgid "Sign in again"
+msgstr ""

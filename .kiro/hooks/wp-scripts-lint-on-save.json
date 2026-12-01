@@ -8,7 +8,7 @@
       "matcher": "theme/src/.*\\.(js|css)$",
       "action": {
         "type": "command",
-        "command": "cd \"/Users/param/Developer/WP Multipurpose Parent Theme/wp-multipurpose-parent-theme\" && if [ -d node_modules/@wordpress/scripts ]; then npm run --silent lint:js || true; npm run --silent lint:css || true; else echo \"@wordpress/scripts not installed yet — run 'npm install' to enable this check.\"; fi"
+        "command": "if [ -d node_modules/@wordpress/scripts ]; then npm run --silent lint:js && npm run --silent lint:css; else echo \"@wordpress/scripts not installed yet — run 'npm install' to enable this check.\"; fi"
       }
     }
   ]

@@ -39,6 +39,28 @@ class Test_Icons {
 		return $bad;
 	}
 
+	/**
+	 * Expand <!-- wp:pattern {"slug":"atlas/..."} /--> references in an HTML part.
+	 *
+	 * @param string $html Template part HTML.
+	 * @return string Rendered HTML with pattern PHP included.
+	 */
+	private static function expand_patterns( string $html ): string {
+		return (string) preg_replace_callback(
+			'/<!-- wp:pattern \{"slug":"atlas\/([a-z0-9-]+)"\} \/-->/',
+			static function ( array $match ): string {
+				$pattern_file = ATLAS_THEME_DIR . '/patterns/' . $match[1] . '.php';
+				if ( ! is_file( $pattern_file ) ) {
+					return $match[0];
+				}
+				ob_start();
+				include $pattern_file;
+				return (string) ob_get_clean();
+			},
+			$html
+		);
+	}
+
 	public static function run(): array {
 		$results = array();
 		$names   = Atlas\Icons::names();
@@ -85,8 +107,8 @@ class Test_Icons {
 		);
 
 		// --- The theme's own markup: icon-only controls must be named. ---
-		$header = (string) file_get_contents( ATLAS_THEME_DIR . '/parts/header.html' );
-		$notes  = (string) file_get_contents( ATLAS_THEME_DIR . '/parts/notifications.html' );
+		$header = self::expand_patterns( (string) file_get_contents( ATLAS_THEME_DIR . '/parts/header.html' ) );
+		$notes  = self::expand_patterns( (string) file_get_contents( ATLAS_THEME_DIR . '/parts/notifications.html' ) );
 		$copy   = Atlas\Assets::render_copy_controls(
 			'<blockquote class="wp-block-quote"><p>x</p></blockquote>',
 			array( 'attrs' => array( 'className' => Atlas\Assets::COPY_MARKER ) )

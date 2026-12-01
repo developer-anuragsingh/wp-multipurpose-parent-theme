@@ -141,6 +141,9 @@ jobs:
       - name: Lint CSS
         run: npm run lint:css
 
+      - name: Validate theme.json
+        run: npm run validate:theme-json
+
       - name: Run JS Unit Tests
         run: npm test
 

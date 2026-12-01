@@ -14,11 +14,11 @@ Requirement 10 (Accessibility and Compliance Baseline) is cross-cutting and is s
 
 ### Key design decisions
 
-- **One PHP concern, following the `Atlas\Assets` precedent.** A new static class `Atlas\UI_States` (file `inc/class-ui-states.php`, resolved by the existing autoloader) owns the REST route, pattern registration, Interactivity state seeding (REST URL + nonce), and the enqueue of the new built module + stylesheet. `Atlas\Setup` and `Atlas\Assets` are left untouched; `functions.php` gains one line: `Atlas\UI_States::init();`.
+- **One PHP concern, following the `Atlas\Assets` precedent.** A new static class `Atlas\UI_States` (file `theme/inc/core/class-ui-states.php`, resolved by the existing autoloader) owns the REST route, pattern registration, Interactivity state seeding (REST URL + nonce), and the enqueue of the new built module + stylesheet. `Atlas\Setup` and `Atlas\Assets` are left untouched; `functions.php` gains one line: `Atlas\UI_States::init();`.
 - **Seed REST URL + nonce via `wp_interactivity_state`, not `wp_localize_script`.** The theme uses script *modules* (`wp_register_script_module`), and localize does not apply to modules. The established Phase 2 pattern already seeds server values into the store with `wp_interactivity_state( 'atlas/...', [...] )`; we reuse it so JS reads config from the store instead of a global.
 - **Build output matches the existing module convention.** `wp-scripts build --experimental-modules` emits `build/{entry}.js` + `build/{entry}.asset.php`. We add a single new entry, `ui-states`, that imports the per-concern store modules from `src/js/interactivity/`. `Atlas\UI_States` registers/enqueues it exactly like `Atlas\Assets` does its modules (read `.asset.php` for deps + version, fail-closed if the build is absent).
 - **One built stylesheet from `src/css`.** `wp-scripts` compiles `src/css/ui-states.css` to `build/ui-states.css` (via the `ui-states` entry's CSS import) and we enqueue the built file. All values are `theme.json` preset variables only.
-- **Centralized notifications region.** A single `parts/notifications.html` is referenced from both `header.html` and `footer.html` so the live regions, offline banner, toast stack, and session modal mount on every template exactly once, giving all store modules a stable, shared mount point.
+- **Centralized notifications region.** A single `parts/notifications.html` is referenced from `header.html` only (outside the flex group, before `<!-- wp:group`) so the live regions, offline banner, toast stack, and session modal mount on every template exactly once without duplicating IDs or live regions.
 
 ### Technology and conventions
 
@@ -151,7 +151,7 @@ class UI_States {
 
 Design notes:
 
-- **Nonce verification (R6.5, R10.9).** `permission_callback` is the single gate. It reads the `X-WP-Nonce` header and calls `wp_verify_nonce( $nonce, 'wp_rest' )`. On failure it returns a `WP_Error` with HTTP `401`/`403` so no handler runs and no data is returned. This is the one place the contract enforces authentication.
+- **Nonce verification (R6.5, R10.9).** `permission_callback` is the CSRF/anti-abuse gate for this public UI-state contract. It reads the `X-WP-Nonce` header and calls `wp_verify_nonce( $nonce, 'wp_rest' )`. On failure it returns a `WP_Error` with HTTP `401`/`403` so no handler runs and no data is returned. (Note: a nonce verifies intent only, not authorization — any future privileged or non-public endpoint MUST additionally enforce `current_user_can()` per `agent-rules.md` §2.)
 - **Single async contract (R4, R5, R6, R9).** `handle_request` returns one stable response shape so the client has a single code path for retry/timeout/maintenance/success:
   ```json
   { "status": "success|error|maintenance", "data": {}, "message": "<translatable>" }
@@ -181,9 +181,8 @@ New reusable template part referenced from `header.html` and `footer.html`. It m
 
 The part ships its interactive controls progressively enhanced (regions present but inert without JS), consistent with the header's existing `hidden` + `data-wp-init` reveal pattern.
 
-Header/footer wiring:
-- `header.html`: add `<!-- wp:template-part {"slug":"notifications"} /-->` near the top of the header group.
-- `footer.html`: add the same reference so regions exist even on templates whose header is minimal. The part is idempotent in markup; the store initializes a single instance.
+Header wiring:
+- `header.html`: add `<!-- wp:template-part {"slug":"notifications"} /-->` before the header flex group (never duplicate it into `footer.html`, which would duplicate IDs and live regions).
 - `theme.json` `templateParts` gains an entry `{ "name": "notifications", "title": "Notifications", "area": "uncategorized" }`.
 
 ### 4. Block patterns — `theme/patterns/`

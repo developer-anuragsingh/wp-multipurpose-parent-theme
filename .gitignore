@@ -10,11 +10,12 @@ vendor/
 !.vscode/settings.json
 !.vscode/extensions.json
 
-# Workflow worktrees and agent task artifacts (not part of the theme)
+# Workflow worktrees and transient agent artifacts (keep .agents/ team skills & hooks tracked)
 .worktrees/
-.agents/
-# Python virtualenv (local Nova Act SDK install)
+# Python virtualenv (local Nova Act SDK install) and bytecode cache
 .venv/
+__pycache__/
+*.py[cod]
 
 # Playwright test run results and reports
 test-results/
