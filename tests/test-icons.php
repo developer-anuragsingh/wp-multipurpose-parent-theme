@@ -91,11 +91,16 @@ class Test_Icons {
 			'<blockquote class="wp-block-quote"><p>x</p></blockquote>',
 			array( 'attrs' => array( 'className' => Atlas\Assets::COPY_MARKER ) )
 		);
+		$code   = Atlas\Assets::render_code_copy_controls(
+			'<pre class="wp-block-code"><code>x</code></pre>',
+			array( 'blockName' => 'core/code' )
+		);
 
 		foreach ( array(
 			'header.html'        => $header,
 			'notifications.html' => $notes,
 			'copy controls'     => $copy,
+			'code copy controls' => $code,
 		) as $label => $markup ) {
 			$bad = self::unnamed_controls( $markup );
 

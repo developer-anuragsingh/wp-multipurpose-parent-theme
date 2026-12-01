@@ -480,6 +480,30 @@ footer.wp-block-template-part .wp-block-navigation-item__content {
 	margin-block-start: 0;
 }
 
+/* Code / preformatted wrapper: reserve top-right space for copy control. */
+.atlas-code-block {
+	position: relative;
+}
+
+.atlas-code-block > :where(.wp-block-code, .wp-block-preformatted) {
+	margin: 0;
+	padding: 1rem 3.5rem 1rem 1rem;
+	overflow-x: auto;
+	border: 1px solid var(--wp--preset--color--border);
+	border-radius: 0.5rem;
+	background: var(--wp--preset--color--surface);
+	color: var(--wp--preset--color--dark);
+	font-size: 0.875rem;
+	line-height: 1.55;
+}
+
+.atlas-code-block > .atlas-copy--corner {
+	position: absolute;
+	inset-block-start: 0.5rem;
+	inset-inline-end: 0.5rem;
+	margin-block-start: 0;
+}
+
 .atlas-copy__button {
 	position: relative;
 	display: inline-flex;

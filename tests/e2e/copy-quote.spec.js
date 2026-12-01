@@ -119,6 +119,43 @@ test.describe( 'Atlas Copy Quote to Clipboard E2E', () => {
 		);
 		expect( copied ).toBe( 'hello@example.com' );
 	} );
+
+	test( 'code block corner copy button preserves line breaks and indentation', async ( {
+		page,
+	} ) => {
+		const block = page.locator( '.atlas-code-block' );
+		const codeCopy = block.locator( '.atlas-copy__button' );
+		await expect( codeCopy ).toBeVisible();
+		await expect( codeCopy ).toHaveAttribute( 'aria-label', 'Copy code' );
+
+		const corner = await block.evaluate( ( el ) => {
+			const box = el.getBoundingClientRect();
+			const btn = el
+				.querySelector( '.atlas-copy__button' )
+				.getBoundingClientRect();
+			return {
+				inTopHalf: btn.bottom <= box.top + box.height,
+				nearRight: box.right - btn.right <= 24,
+			};
+		} );
+		expect( corner.inTopHalf ).toBe( true );
+		expect( corner.nearRight ).toBe( true );
+
+		await codeCopy.click();
+		await expect(
+			codeCopy.locator( '.atlas-icon--check' )
+		).toBeVisible();
+		await expect(
+			block.locator( '.atlas-copy__status' )
+		).toHaveText( 'Copied!' );
+
+		const copied = await page.evaluate( () =>
+			navigator.clipboard.readText()
+		);
+		expect( copied ).toBe(
+			"const greet = ( name ) => {\n  return 'Hello, ' + name;\n};"
+		);
+	} );
 } );
 test.describe( 'Copy button reserves its space (no layout shift)', () => {
 	/**

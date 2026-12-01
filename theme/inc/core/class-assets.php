@@ -96,6 +96,8 @@ class Assets {
 		add_action( 'wp_head', array( self::class, 'print_theme_mode_script' ), 0 );
 		add_action( 'wp_head', array( self::class, 'preload_critical_fonts' ), 1 );
 		add_filter( 'render_block_core/quote', array( self::class, 'render_copy_controls' ), 10, 2 );
+		add_filter( 'render_block_core/code', array( self::class, 'render_code_copy_controls' ), 10, 2 );
+		add_filter( 'render_block_core/preformatted', array( self::class, 'render_code_copy_controls' ), 10, 2 );
 		add_filter( 'render_block_core/navigation', array( self::class, 'unwrap_nested_page_list' ), 10, 1 );
 		add_filter( 'wp_content_img_tag', array( self::class, 'optimize_content_images' ), 10, 2 );
 	}
@@ -120,28 +122,15 @@ class Assets {
 	}
 
 	/**
-	 * Inject the copy-to-clipboard controls into a Copyable core/quote.
-	 *
-	 * Runs on render_block_core/quote (front end). Only quotes carrying the
-	 * Copyable marker get the controls; all other quotes pass through
-	 * untouched. The injected markup is the DOM contract the atlas/copy
-	 * Interactivity store (build/copy.js) binds to: an interactive wrapper with
-	 * per-instance context, a button that ships hidden (revealed on hydration
-	 * only when the Clipboard API is usable), and a visually-hidden polite
-	 * aria-live region. User-facing labels come from gettext (literal
-	 * 'atlas-theme') and are seeded into context as JSON so the JS needs no i18n
-	 * runtime. Controls are inserted just before the closing </blockquote> so
-	 * the store's `ref.closest('.wp-block-quote')` text lookup still works.
-	 *
-	/**
 	 * Build an accessible icon-only copy-to-clipboard control.
 	 *
-	 * @param string $label  Accessible button label and tooltip (e.g. "Copy quote").
-	 * @param string $text   Optional explicit text to copy; empty reads enclosing blockquote.
-	 * @param bool   $inline Whether to render as a compact inline control beside text.
+	 * @param string $label       Accessible button label and tooltip (e.g. "Copy quote").
+	 * @param string $text        Optional explicit text to copy; empty reads enclosing block.
+	 * @param bool   $inline      Whether to render as a compact inline control beside text.
+	 * @param string $extra_class Optional extra CSS class on the .atlas-copy wrapper.
 	 * @return string HTML markup for the copy control, or '' if JSON encoding fails.
 	 */
-	public static function copy_control( string $label, string $text = '', bool $inline = false ): string {
+	public static function copy_control( string $label, string $text = '', bool $inline = false, string $extra_class = '' ): string {
 		if ( function_exists( 'wp_enqueue_script_module' ) ) {
 			wp_enqueue_script_module( self::HANDLE_COPY );
 		}
@@ -163,6 +152,9 @@ class Assets {
 
 		$tag     = $inline ? 'span' : 'div';
 		$classes = $inline ? 'atlas-copy atlas-copy--inline' : 'atlas-copy';
+		if ( '' !== trim( $extra_class ) ) {
+			$classes .= ' ' . trim( $extra_class );
+		}
 
 		// Icon-only control: the copy icon swaps to a check for the copied window
 		// (CSS, driven by .is-copied). The accessible name is the stable
@@ -231,6 +223,43 @@ class Assets {
 		}
 
 		return substr( $block_content, 0, $pos ) . $controls . substr( $block_content, $pos );
+	}
+
+	/**
+	 * Wrap core/code and core/preformatted blocks with a corner copy-to-clipboard button.
+	 *
+	 * Keeps the control outside <pre> in an HTML5-valid wrapper so whitespace
+	 * inside <pre> is untouched and hydration does not shift layout.
+	 *
+	 * @param string $block_content Rendered block HTML.
+	 * @param array  $block         Parsed block data.
+	 * @return string Wrapped block HTML with copy controls, or original HTML if empty/disabled.
+	 */
+	public static function render_code_copy_controls( string $block_content, array $block ): string {
+		if ( is_admin() ) {
+			return $block_content;
+		}
+
+		if ( '' === trim( wp_strip_all_tags( $block_content ) ) ) {
+			return $block_content;
+		}
+
+		/**
+		 * Filter whether code/preformatted blocks receive a copy-to-clipboard button.
+		 *
+		 * @param bool  $enabled Default true.
+		 * @param array $block   Parsed block data.
+		 */
+		if ( ! (bool) apply_filters( 'atlas_enable_code_copy', true, $block ) ) {
+			return $block_content;
+		}
+
+		$controls = self::copy_control( __( 'Copy code', 'atlas-theme' ), '', false, 'atlas-copy--corner' );
+		if ( '' === $controls ) {
+			return $block_content;
+		}
+
+		return '<div class="atlas-code-block">' . $block_content . $controls . '</div>';
 	}
 
 	/**
@@ -459,6 +488,11 @@ class Assets {
 		$post = get_queried_object();
 		if ( ! $post instanceof \WP_Post ) {
 			return false;
+		}
+
+		// Pre-check for code/preformatted blocks before parsing for copyable quotes.
+		if ( has_block( 'core/code', $post ) || has_block( 'core/preformatted', $post ) ) {
+			return true;
 		}
 
 		// Cheap pre-check before the more expensive parse.
