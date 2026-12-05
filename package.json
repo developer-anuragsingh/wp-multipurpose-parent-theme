@@ -19,12 +19,12 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@commitlint/cli": "^21.2.4",
+    "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.2.4",
-    "@playwright/test": "^1.65.1",
-    "@wordpress/scripts": "^37.2.0",
+    "@playwright/test": "^1.65.2",
+    "@wordpress/scripts": "^37.3.0",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.2"
+    "lint-staged": "^17.6.3"
   },
   "lint-staged": {
     "theme/**/*.php": "vendor/bin/phpcs --standard=.phpcs.xml.dist",
